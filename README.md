@@ -4,7 +4,7 @@
 
 DocReady is a privacy-first, bilingual (**English / हिन्दी**) web application that turns everyday phone photos, signatures, and thumb impressions into upload-ready files matching the exact pixel dimensions, aspect ratio, background, and KB limits required by exam, job, ID, and visa portals—directly inside the browser.
 
-**Live App:** [doc-ready-six.vercel.app](https://doc-ready-six.vercel.app/)  
+**Live App:** [docreadyin.vercel.app](https://docreadyin.vercel.app/)  
 **Repository:** [github.com/shivam-js/DocReady](https://github.com/shivam-js/DocReady)
 
 ---
