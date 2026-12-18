@@ -212,6 +212,13 @@ export interface Translations {
     addBtn: string;
     addedBtn: string;
     a4Btn: string;
+    previewA4Btn: string;
+    previewA4Short: string;
+    hideA4Preview: string;
+    a4PreviewTitle: string;
+    a4PreviewSubtitle: string;
+    copiesLabel: string;
+    downloadA4Count: (count: number) => string;
     buildingA4: string;
     includeA4: string;
     zipping: string;
@@ -594,6 +601,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       addBtn: 'Add to Form Pack ZIP',
       addedBtn: 'Added to Form Pack',
       a4Btn: 'A4 Sheet (8 photos)',
+      previewA4Btn: 'Preview A4 Sheet',
+      previewA4Short: 'Preview',
+      hideA4Preview: 'Hide preview',
+      a4PreviewTitle: 'Printable A4 passport sheet',
+      a4PreviewSubtitle:
+        'Ready to print at 100% scale on A4 photo paper — just cut along the dashed lines.',
+      copiesLabel: 'Copies on sheet:',
+      downloadA4Count: (count) => `Download A4 sheet (${count} photos)`,
       buildingA4: 'Creating A4 sheet…',
       includeA4: 'Include printable A4 sheet (8 passport photos) in ZIP',
       zipping: 'Building ZIP pack…',
@@ -1152,6 +1167,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       addBtn: 'फॉर्म पैक ZIP में जोड़ें',
       addedBtn: 'फॉर्म पैक में जोड़ा गया',
       a4Btn: 'A4 प्रिंट शीट (8 फ़ोटो)',
+      previewA4Btn: 'A4 शीट का प्रीव्यू देखें',
+      previewA4Short: 'प्रीव्यू देखें',
+      hideA4Preview: 'प्रीव्यू छिपाएँ',
+      a4PreviewTitle: 'प्रिंट करने योग्य A4 पासपोर्ट शीट',
+      a4PreviewSubtitle:
+        'A4 पेपर पर 100% स्केल में प्रिंट करें — बस डॉटेड लाइनों से काट लें।',
+      copiesLabel: 'शीट पर फ़ोटो संख्या:',
+      downloadA4Count: (count) => `A4 शीट डाउनलोड करें (${count} फ़ोटो)`,
       buildingA4: 'A4 शीट बन रही है…',
       includeA4: 'ZIP में प्रिंट करने योग्य A4 शीट (8 फ़ोटो) शामिल करें',
       zipping: 'ZIP पैक बन रहा है…',

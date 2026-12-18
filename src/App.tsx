@@ -49,6 +49,7 @@ export function App() {
   const requestIdRef = useRef(0);
 
   const activeKind: DocKind = selectedKind ?? detection?.detectedKind ?? 'photo';
+  const isInFormPack = formPack.some((item) => item.kind === activeKind);
   const activePreset =
     selectedPresetId === 'custom'
       ? null
@@ -258,6 +259,7 @@ export function App() {
                     }
                     activeRule={activeRule}
                     detection={detection}
+                    isInFormPack={isInFormPack}
                     onAddToPack={handleAddToPack}
                   />
                 )}

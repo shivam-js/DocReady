@@ -4,9 +4,11 @@ import {
   Check,
   CheckCircle2,
   Download,
+  Eye,
   FolderPlus,
   Loader2,
   Printer,
+  X,
 } from 'lucide-react';
 import type { DocRuleSpec } from '../data/presets';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -30,6 +32,7 @@ interface FixerPanelProps {
   presetName: string;
   activeRule: DocRuleSpec;
   detection: DetectionResult | null;
+  isInFormPack: boolean;
   onAddToPack: (item: FormPackItem) => void;
 }
 
@@ -55,6 +58,7 @@ export function FixerPanel({
   presetName,
   activeRule,
   detection,
+  isInFormPack,
   onAddToPack,
 }: FixerPanelProps) {
   const { t } = useLanguage();
@@ -76,15 +80,18 @@ export function FixerPanel({
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState(false);
-  const [addedToPack, setAddedToPack] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [showA4Preview, setShowA4Preview] = useState(false);
+  const [a4Copies, setA4Copies] = useState<6 | 8 | 12>(8);
+  const [a4PreviewUrl, setA4PreviewUrl] = useState<string | null>(null);
+  const [a4PreviewBlob, setA4PreviewBlob] = useState<Blob | null>(null);
+  const [isBuildingPreview, setIsBuildingPreview] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setIsProcessing(true);
     setError(null);
     setDownloaded(false);
-    setAddedToPack(false);
 
     const timer = window.setTimeout(async () => {
       try {
@@ -127,6 +134,40 @@ export function FixerPanel({
     };
   }, [output]);
 
+  useEffect(() => {
+    return () => {
+      if (a4PreviewUrl) URL.revokeObjectURL(a4PreviewUrl);
+    };
+  }, [a4PreviewUrl]);
+
+  // Rebuild real A4 sheet preview whenever toggled on, copy count changes, or fixed photo updates.
+  useEffect(() => {
+    if (!showA4Preview || !output || activeKind !== 'photo') return;
+
+    let cancelled = false;
+    setIsBuildingPreview(true);
+
+    generatePrintableA4Sheet(output.url, a4Copies)
+      .then((sheet) => {
+        if (cancelled) {
+          URL.revokeObjectURL(sheet.url);
+          return;
+        }
+        setA4PreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return sheet.url;
+        });
+        setA4PreviewBlob(sheet.blob);
+      })
+      .finally(() => {
+        if (!cancelled) setIsBuildingPreview(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showA4Preview, output, a4Copies, activeKind]);
+
   const handleDownload = () => {
     if (!output) return;
     const ext = output.format === 'PNG' ? 'png' : 'jpg';
@@ -158,21 +199,30 @@ export function FixerPanel({
       sizeBytes: output.sizeBytes,
       presetName,
     });
-    setAddedToPack(true);
   };
 
   const handlePrintA4 = async () => {
     if (!output) return;
     setIsPrinting(true);
     try {
-      const sheet = await generatePrintableA4Sheet(output.url, 8);
+      let urlToSave = a4PreviewUrl;
+      let shouldRevoke = false;
+
+      if (!urlToSave || !a4PreviewBlob) {
+        const sheet = await generatePrintableA4Sheet(output.url, a4Copies);
+        urlToSave = sheet.url;
+        shouldRevoke = true;
+      }
+
       const link = document.createElement('a');
-      link.href = sheet.url;
-      link.download = `docready_a4_8photos_${presetId}.jpg`;
+      link.href = urlToSave;
+      link.download = `docready_a4_${a4Copies}photos_${presetId}.jpg`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.setTimeout(() => URL.revokeObjectURL(sheet.url), 3000);
+      if (shouldRevoke) {
+        window.setTimeout(() => URL.revokeObjectURL(urlToSave!), 3000);
+      }
     } finally {
       setIsPrinting(false);
     }
@@ -534,12 +584,12 @@ export function FixerPanel({
             onClick={handleAddPack}
             className={[
               'inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50',
-              addedToPack
+              isInFormPack
                 ? 'border-[var(--pass-border)] bg-[var(--pass-soft)] text-[var(--pass)]'
                 : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]',
             ].join(' ')}
           >
-            {addedToPack ? (
+            {isInFormPack ? (
               <>
                 <Check className="h-3.5 w-3.5 stroke-[2.6]" />
                 {t.formPack.addedBtn}
@@ -555,24 +605,103 @@ export function FixerPanel({
           {isPhoto && (
             <button
               type="button"
-              disabled={!output || isProcessing || isPrinting}
+              disabled={!output || isProcessing}
+              onClick={() => setShowA4Preview((prev) => !prev)}
+              aria-pressed={showA4Preview}
+              className={[
+                'inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50',
+                showA4Preview
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]',
+              ].join(' ')}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              {showA4Preview ? t.formPack.hideA4Preview : t.formPack.previewA4Btn}
+            </button>
+          )}
+        </div>
+
+        {/* Live A4 Printable Sheet Preview Drawer */}
+        {isPhoto && showA4Preview && (
+          <div className="space-y-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)]/85 p-3.5 animate-rise">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold text-[var(--ink)]">
+                  {t.formPack.a4PreviewTitle}
+                </p>
+                <p className="text-[11px] text-[var(--ink-secondary)]">
+                  {t.formPack.a4PreviewSubtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowA4Preview(false)}
+                aria-label={t.formPack.hideA4Preview}
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                {t.formPack.copiesLabel}
+              </span>
+              {([6, 8, 12] as const).map((count) => {
+                const active = a4Copies === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => setA4Copies(count)}
+                    className={[
+                      'font-mono-spec h-7 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer',
+                      active
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]',
+                    ].join(' ')}
+                  >
+                    {count}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-center rounded-xl border border-[var(--border)] bg-[#e9e6de] dark:bg-[#1f2630] p-3">
+              {isBuildingPreview || !a4PreviewUrl ? (
+                <div className="flex items-center gap-2 py-12 text-xs font-medium text-[var(--ink-secondary)]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
+                  {t.formPack.buildingA4}
+                </div>
+              ) : (
+                <img
+                  src={a4PreviewUrl}
+                  alt={t.formPack.a4PreviewTitle}
+                  className="max-h-72 w-auto rounded-[2px] border border-black/15 bg-white shadow-md"
+                />
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={isBuildingPreview || isPrinting || !a4PreviewUrl}
               onClick={handlePrintA4}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] cursor-pointer disabled:opacity-50"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-xs font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-50"
             >
               {isPrinting ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   {t.formPack.buildingA4}
                 </>
               ) : (
                 <>
-                  <Printer className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  {t.formPack.a4Btn}
+                  <Printer className="h-3.5 w-3.5" />
+                  {t.formPack.downloadA4Count(a4Copies)}
                 </>
               )}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </section>
   );
