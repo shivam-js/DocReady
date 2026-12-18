@@ -163,6 +163,28 @@ export interface Translations {
     downloadedBtn: string;
     errorGeneric: string;
   };
+  scorecard: {
+    title: string;
+    allPassed: (passed: number, total: number) => string;
+    checkTips: (passed: number, total: number) => string;
+    needsFix: (passed: number, total: number) => string;
+    checks: {
+      pixels: string;
+      filesize: string;
+      singleFace: string;
+      sharpness: string;
+      headTilt: string;
+      lighting: string;
+      background: string;
+      framing: string;
+      whitePaper: string;
+      inkContrast: string;
+      inkFraming: string;
+      orientation: string;
+    };
+    values: Record<string, string>;
+    tips: Record<string, string>;
+  };
   preview: {
     sampleLabel: string;
     before: string;
@@ -424,6 +446,68 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       downloadBtn: (size, fmt) => `Download ready ${fmt} (${size})`,
       downloadedBtn: 'Downloaded! Check your Downloads folder',
       errorGeneric: 'Could not fix this image. Please try again.',
+    },
+    scorecard: {
+      title: 'Rejection check scorecard',
+      allPassed: (p, n) => `${p}/${n} passed · Ready`,
+      checkTips: (p, n) => `${p}/${n} passed · Review tips`,
+      needsFix: (p, n) => `${p}/${n} passed · Action needed`,
+      checks: {
+        pixels: 'Exact pixel size',
+        filesize: 'File size limit (KB)',
+        singleFace: 'Single person',
+        sharpness: 'Focus & clarity',
+        headTilt: 'Head straightness',
+        lighting: 'Lighting & glare',
+        background: 'Plain background',
+        framing: 'Face centered',
+        whitePaper: 'Clean white paper',
+        inkContrast: 'Ink visibility',
+        inkFraming: 'Ink coverage',
+        orientation: 'Signature orientation',
+      },
+      values: {
+        '1 face': '1 face',
+        '0 found': '0 found',
+        Sharp: 'Sharp',
+        Soft: 'Soft',
+        Blurry: 'Blurry',
+        Glare: 'Glare',
+        Dim: 'Dim',
+        Bright: 'Bright',
+        Even: 'Even',
+        'Plain white': 'Plain white',
+        Light: 'Light',
+        Uneven: 'Uneven',
+        Centered: 'Centered',
+        'Off-center': 'Off-center',
+        'Crisp ink': 'Crisp ink',
+        'Light ink': 'Light ink',
+        Faded: 'Faded',
+        Horizontal: 'Horizontal',
+        'Square/tall': 'Square/tall',
+        _pctWhite: '{n}% white',
+        _pctInk: '{n}% ink',
+        _faces: '{n} faces',
+      },
+      tips: {
+        pixelsFix: 'Re-run fix to match exact target pixels.',
+        sizeTooSmall: 'Below minimum KB — switch to JPG or check custom limits.',
+        sizeTooLarge: 'Exceeds max KB — try lowering dimensions or using JPG.',
+        multiFace: 'Multiple faces found — crop to one person only.',
+        noFace: 'Face not clearly detected — retake facing straight at the camera.',
+        blurryTip: 'Photo looks slightly soft/blurry — retake in brighter steady light.',
+        tiltTip: 'Head looks tilted — hold phone level and look straight ahead.',
+        glareTip: 'Bright glare hotspot spotted on face/glasses — step away from direct flash.',
+        dimTip: 'Face looks slightly dark — turn on "Balance lighting" or retake near a window.',
+        brightTip: 'Face looks overexposed — reduce harsh flash or direct sunlight.',
+        bgTip: 'Turn on "White background" above for a clean studio look.',
+        framingTip: 'Turn on "Face-centered crop" to center your face cleanly.',
+        paperTip: 'Turn on "Erase paper shadows" above to whiten the background.',
+        inkTip: 'Try selecting "Black ink" or "Blue ink" above for sharper strokes.',
+        inkFrameTip: 'Turn on "Tight crop around ink" so your signature/thumb fills the frame.',
+        orientTip: 'Most portals prefer a wide horizontal signature crop.',
+      },
     },
     preview: {
       sampleLabel: 'Sample preview',
@@ -862,6 +946,68 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       downloadBtn: (size, fmt) => `तैयार ${fmt} डाउनलोड करें (${size})`,
       downloadedBtn: 'डाउनलोड हो गया! अपना Downloads फ़ोल्डर देखें',
       errorGeneric: 'फ़ाइल ठीक नहीं हो सकी। कृपया दोबारा कोशिश करें।',
+    },
+    scorecard: {
+      title: 'रिजेक्शन जाँच स्कोरकार्ड',
+      allPassed: (p, n) => `${p}/${n} पास · तैयार`,
+      checkTips: (p, n) => `${p}/${n} पास · सुझाव देखें`,
+      needsFix: (p, n) => `${p}/${n} पास · सुधार ज़रूरी`,
+      checks: {
+        pixels: 'सही पिक्सल साइज़',
+        filesize: 'फ़ाइल साइज़ सीमा (KB)',
+        singleFace: 'केवल एक व्यक्ति',
+        sharpness: 'साफ़ फ़ोकस',
+        headTilt: 'सिर सीधा है या नहीं',
+        lighting: 'रोशनी व चमक',
+        background: 'साफ़ बैकग्राउंड',
+        framing: 'चेहरा बीच में',
+        whitePaper: 'साफ़ सफ़ेद कागज़',
+        inkContrast: 'स्याही की स्पष्टता',
+        inkFraming: 'स्याही का भराव',
+        orientation: 'हस्ताक्षर का आकार',
+      },
+      values: {
+        '1 face': '1 चेहरा',
+        '0 found': '0 मिले',
+        Sharp: 'साफ़',
+        Soft: 'हल्का नरम',
+        Blurry: 'धुंधली',
+        Glare: 'चमक/ग्लेयर',
+        Dim: 'कम रोशनी',
+        Bright: 'तेज़ रोशनी',
+        Even: 'समान',
+        'Plain white': 'साफ़ सफ़ेद',
+        Light: 'हल्का',
+        Uneven: 'असमान',
+        Centered: 'बीच में',
+        'Off-center': 'किनारे पर',
+        'Crisp ink': 'गहरी स्याही',
+        'Light ink': 'हल्की स्याही',
+        Faded: 'धुंधली',
+        Horizontal: 'आड़ा (सही)',
+        'Square/tall': 'चौकोर/लंबा',
+        _pctWhite: '{n}% सफ़ेद',
+        _pctInk: '{n}% स्याही',
+        _faces: '{n} चेहरे',
+      },
+      tips: {
+        pixelsFix: 'सही पिक्सल के लिए फ़ाइल दोबारा तैयार करें।',
+        sizeTooSmall: 'न्यूनतम KB से कम — JPG चुनें या सीमा जाँचें।',
+        sizeTooLarge: 'अधिकतम KB से ज़्यादा — JPG चुनें या साइज़ घटाएँ।',
+        multiFace: 'एक से ज़्यादा चेहरे दिखे — सिर्फ़ एक व्यक्ति की फ़ोटो लगाएँ।',
+        noFace: 'चेहरा साफ़ नहीं मिला — कैमरे के सामने सीधी फ़ोटो लें।',
+        blurryTip: 'फ़ोटो थोड़ी धुंधली है — अच्छी रोशनी में स्थिर होकर दोबारा लें।',
+        tiltTip: 'सिर थोड़ा टेढ़ा है — फ़ोन सीधा रखकर सीधे देखें।',
+        glareTip: 'चेहरे या चश्मे पर तेज़ चमक मिली — सीधी फ़्लैश से हटकर फ़ोटो लें।',
+        dimTip: 'चेहरा थोड़ा अंधेरा है — "रोशनी सुधारें" चालू करें या खिड़की के पास लें।',
+        brightTip: 'चेहरे पर ज़्यादा रोशनी है — सीधी धूप या फ़्लैश कम करें।',
+        bgTip: 'साफ़ सफ़ेद लुक के लिए ऊपर "सफ़ेद बैकग्राउंड" चालू करें।',
+        framingTip: 'चेहरे को बीच में लाने के लिए "चेहरे के अनुसार क्रॉप" चालू करें।',
+        paperTip: 'कागज़ सफ़ेद करने के लिए ऊपर "कागज़ की छाया हटाएँ" चालू करें।',
+        inkTip: 'तेज़ व साफ़ लिखावट के लिए ऊपर "काली स्याही" या "नीली स्याही" चुनें।',
+        inkFrameTip: 'सही भराव के लिए "स्याही के पास से क्रॉप" चालू करें।',
+        orientTip: 'ज़्यादातर फॉर्म आड़े (चौड़े) हस्ताक्षर माँगते हैं।',
+      },
     },
     preview: {
       sampleLabel: 'नमूना पूर्वावलोकन',

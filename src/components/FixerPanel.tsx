@@ -14,6 +14,8 @@ import {
   type FixedOutput,
   type InkColorMode,
 } from '../lib/imageFixer';
+import { runQualityChecks, type QualityReport } from '../lib/qualityChecker';
+import { QualityScorecard } from './QualityScorecard';
 import type { DetectionResult, DocKind, LoadedFileInfo } from '../types/document';
 
 interface FixerPanelProps {
@@ -62,6 +64,7 @@ export function FixerPanel({
     inkColor: 'original',
   });
   const [output, setOutput] = useState<FixedOutput | null>(null);
+  const [report, setReport] = useState<QualityReport | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState(false);
@@ -89,6 +92,9 @@ export function FixerPanel({
           if (prev?.url) URL.revokeObjectURL(prev.url);
           return result;
         });
+
+        const qc = await runQualityChecks(activeKind, activeRule, detection, result, imageEl);
+        if (!cancelled) setReport(qc);
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : t.fixer.errorGeneric);
@@ -428,6 +434,8 @@ export function FixerPanel({
                 </span>
               )}
             </div>
+
+            {report && <QualityScorecard report={report} />}
           </div>
         )}
 

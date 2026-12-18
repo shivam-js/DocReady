@@ -55,7 +55,7 @@ export function PresetSelector({
 
   const filteredPresets = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return FORM_PRESETS.filter((preset) => {
+    const list = FORM_PRESETS.filter((preset) => {
       if (filter !== 'all' && filter !== 'custom' && preset.category !== filter) {
         return false;
       }
@@ -71,7 +71,14 @@ export function PresetSelector({
         loc?.shortName.toLowerCase().includes(q)
       );
     });
-  }, [query, filter, t.presets.presetNames]);
+
+    // Float presets that have a published rule for the active document type to the top!
+    return [...list].sort((a, b) => {
+      const aHas = a.rules[activeKind] ? 1 : 0;
+      const bHas = b.rules[activeKind] ? 1 : 0;
+      return bHas - aHas;
+    });
+  }, [query, filter, activeKind, t.presets.presetNames]);
 
   const activePreset: FormPreset | null = isCustom
     ? null
