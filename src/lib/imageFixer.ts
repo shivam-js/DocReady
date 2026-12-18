@@ -1,5 +1,6 @@
 import type { DocRuleSpec } from '../data/presets';
 import type { DetectionResult, DocKind } from '../types/document';
+import { replaceBackgroundWithWhiteML } from './backgroundRemover';
 
 export type InkColorMode = 'original' | 'black' | 'blue';
 
@@ -758,17 +759,40 @@ export async function fixDocumentImage(
       options.smartCrop
     );
 
-    ctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, targetW, photoAreaH);
-    appliedFixes.push(usedFace ? 'faceCrop' : 'resized');
+    const photoCanvas = document.createElement('canvas');
+    photoCanvas.width = targetW;
+    photoCanvas.height = photoAreaH;
+    const pctx = photoCanvas.getContext('2d', { willReadFrequently: true });
 
-    if (options.balanceLighting) {
-      applyGentleLightingBalance(ctx, targetW, photoAreaH);
-      appliedFixes.push('lighting');
-    }
+    if (pctx) {
+      pctx.fillStyle = '#FFFFFF';
+      pctx.fillRect(0, 0, targetW, photoAreaH);
+      pctx.imageSmoothingEnabled = true;
+      pctx.imageSmoothingQuality = 'high';
+      pctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, targetW, photoAreaH);
+      appliedFixes.push(usedFace ? 'faceCrop' : 'resized');
 
-    if (options.cleanWhiteBg) {
-      const cleaned = cleanConnectedBackgroundToWhite(ctx, targetW, photoAreaH);
-      if (cleaned) appliedFixes.push('whiteBg');
+      if (options.balanceLighting) {
+        applyGentleLightingBalance(pctx, targetW, photoAreaH);
+        appliedFixes.push('lighting');
+      }
+
+      if (options.cleanWhiteBg) {
+        let cleaned = false;
+        try {
+          // Real ML person segmentation works on ANY messy outdoor/street/indoor background!
+          cleaned = await replaceBackgroundWithWhiteML(photoCanvas, pctx);
+        } catch {
+          cleaned = false;
+        }
+        // Fallback to color flood-fill only if ML segmenter fails to initialize.
+        if (!cleaned) {
+          cleaned = cleanConnectedBackgroundToWhite(pctx, targetW, photoAreaH);
+        }
+        if (cleaned) appliedFixes.push('whiteBg');
+      }
+
+      ctx.drawImage(photoCanvas, 0, 0);
     }
 
     if (hasNameDate) {
