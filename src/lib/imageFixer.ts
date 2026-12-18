@@ -619,18 +619,65 @@ function formatDateDisplay(iso: string): string {
   return iso.trim();
 }
 
-function drawNameDateStrip(
-  ctx: CanvasRenderingContext2D,
+interface StripMetrics {
+  stripH: number;
+  nameFontSize: number;
+  dateFontSize: number;
+  lineGap: number;
+  padY: number;
+  cleanName: string;
+  cleanDate: string;
+}
+
+function computeStripMetrics(
   w: number,
   h: number,
   name: string,
   dateStr: string
-): void {
+): StripMetrics | null {
   const cleanName = name.trim().toUpperCase();
-  const cleanDate = formatDateDisplay(dateStr);
-  if (!cleanName && !cleanDate) return;
+  const cleanDate = dateStr.trim() ? `DOP: ${formatDateDisplay(dateStr)}` : '';
+  if (!cleanName && !cleanDate) return null;
 
-  const stripH = Math.max(26, Math.round(h * 0.145));
+  const padY = Math.max(3, Math.round(h * 0.01));
+  const lineGap = Math.max(2, Math.round(h * 0.007));
+
+  if (cleanName && cleanDate) {
+    // Fit long names comfortably inside 92% of photo width without bloating strip height.
+    const baseNameSize = Math.max(10, Math.round(h * 0.036));
+    const maxFitNameSize = Math.floor((w * 0.92) / Math.max(6, cleanName.length * 0.62));
+    const nameFontSize = Math.max(8, Math.min(baseNameSize, maxFitNameSize));
+    const dateFontSize = Math.max(8, Math.round(h * 0.028));
+    const stripH = padY + nameFontSize + lineGap + dateFontSize + padY;
+
+    return { stripH, nameFontSize, dateFontSize, lineGap, padY, cleanName, cleanDate };
+  }
+
+  // Single-line strip: tight fit for ONLY name OR ONLY date!
+  const text = cleanName || cleanDate;
+  const baseSize = Math.max(10, Math.round(h * 0.037));
+  const maxFitSize = Math.floor((w * 0.92) / Math.max(6, text.length * 0.62));
+  const fontSize = Math.max(8, Math.min(baseSize, maxFitSize));
+  const stripH = padY + fontSize + padY + 2;
+
+  return {
+    stripH,
+    nameFontSize: cleanName ? fontSize : 0,
+    dateFontSize: cleanDate ? fontSize : 0,
+    lineGap: 0,
+    padY,
+    cleanName,
+    cleanDate,
+  };
+}
+
+function drawNameDateStrip(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  metrics: StripMetrics
+): void {
+  const { stripH, nameFontSize, dateFontSize, lineGap, padY, cleanName, cleanDate } = metrics;
   const yTop = h - stripH;
 
   ctx.fillStyle = '#FFFFFF';
@@ -644,25 +691,23 @@ function drawNameDateStrip(
   ctx.textBaseline = 'middle';
 
   if (cleanName && cleanDate) {
-    const nameSize = Math.max(
-      10,
-      Math.min(
-        Math.round(stripH * 0.34),
-        Math.round((w * 0.9) / Math.max(8, cleanName.length * 0.65))
-      )
+    ctx.font = `700 ${nameFontSize}px "Plus Jakarta Sans", Arial, sans-serif`;
+    ctx.fillText(cleanName, w / 2, yTop + padY + nameFontSize / 2 + 0.5, w * 0.94);
+
+    ctx.font = `600 ${dateFontSize}px "JetBrains Mono", Arial, sans-serif`;
+    ctx.fillText(
+      cleanDate,
+      w / 2,
+      yTop + padY + nameFontSize + lineGap + dateFontSize / 2 + 0.5,
+      w * 0.94
     );
-    const dateSize = Math.max(9, Math.round(stripH * 0.28));
-
-    ctx.font = `700 ${nameSize}px "Plus Jakarta Sans", Arial, sans-serif`;
-    ctx.fillText(cleanName, w / 2, yTop + stripH * 0.36, w - 12);
-
-    ctx.font = `600 ${dateSize}px "JetBrains Mono", Arial, sans-serif`;
-    ctx.fillText(`DOP: ${cleanDate}`, w / 2, yTop + stripH * 0.72, w - 12);
   } else {
-    const line = cleanName || `DOP: ${cleanDate}`;
-    const size = Math.max(10, Math.round(stripH * 0.36));
-    ctx.font = `700 ${size}px "Plus Jakarta Sans", Arial, sans-serif`;
-    ctx.fillText(line, w / 2, yTop + stripH / 2, w - 12);
+    const isName = Boolean(cleanName);
+    const size = isName ? nameFontSize : dateFontSize;
+    ctx.font = isName
+      ? `700 ${size}px "Plus Jakarta Sans", Arial, sans-serif`
+      : `600 ${size}px "JetBrains Mono", Arial, sans-serif`;
+    ctx.fillText(cleanName || cleanDate, w / 2, yTop + stripH / 2 + 0.5, w * 0.94);
   }
 }
 
@@ -731,10 +776,16 @@ export async function fixDocumentImage(
 
   const showName = kind === 'photo' && options.addName && Boolean(options.candidateName.trim());
   const showDate = kind === 'photo' && options.addDate && Boolean(options.photoDate.trim());
-  const hasNameDate = showName || showDate;
-  const stripH = hasNameDate
-    ? Math.max(showName && showDate ? 34 : 24, Math.round(targetH * (showName && showDate ? 0.145 : 0.1)))
-    : 0;
+  const stripMetrics =
+    showName || showDate
+      ? computeStripMetrics(
+          targetW,
+          targetH,
+          showName ? options.candidateName : '',
+          showDate ? options.photoDate : ''
+        )
+      : null;
+  const stripH = stripMetrics ? stripMetrics.stripH : 0;
   const photoAreaH = targetH - stripH;
   const photoAspect = targetW / photoAreaH;
 
@@ -795,14 +846,8 @@ export async function fixDocumentImage(
       ctx.drawImage(photoCanvas, 0, 0);
     }
 
-    if (hasNameDate) {
-      drawNameDateStrip(
-        ctx,
-        targetW,
-        targetH,
-        showName ? options.candidateName : '',
-        showDate ? options.photoDate : ''
-      );
+    if (stripMetrics) {
+      drawNameDateStrip(ctx, targetW, targetH, stripMetrics);
       if (showName && showDate) appliedFixes.push('nameDate');
       else if (showName) appliedFixes.push('nameOnly');
       else appliedFixes.push('dateOnly');
