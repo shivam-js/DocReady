@@ -145,10 +145,12 @@ function computePhotoCropRect(
     const fCenterX = fx + fw / 2;
     const fCenterY = fy + fh / 2;
 
-    // Slightly looser framing for square crops (UPSC/Passport) so hair never feels tight at top.
+    // MediaPipe BlazeFace covers eyebrows/forehead to chin — NOT the top of the hair.
+    // Give generous studio passport headroom (crown sits ~0.4-0.5× faceHeight above fy)
+    // and full shoulders comfortably visible below.
     const isSquareish = targetAspect >= 0.9 && targetAspect <= 1.15;
-    const faceShare = isSquareish ? 0.42 : 0.46;
-    const eyeLineShare = isSquareish ? 0.47 : 0.44;
+    const faceShare = isSquareish ? 0.36 : 0.39;
+    const eyeLineShare = isSquareish ? 0.5 : 0.49;
 
     let cropH = fh / faceShare;
     let cropW = cropH * targetAspect;
@@ -164,6 +166,12 @@ function computePhotoCropRect(
 
     let cx = fCenterX - cropW / 2;
     let cy = fCenterY - cropH * eyeLineShare;
+
+    // Hard headroom guardrail so tall hair / crown stays safely inside the frame.
+    const desiredTopY = fy - fh * 0.6;
+    if (cy > desiredTopY) {
+      cy = desiredTopY;
+    }
 
     cx = Math.max(source.x, Math.min(source.x + source.w - cropW, cx));
     cy = Math.max(source.y, Math.min(source.y + source.h - cropH, cy));
