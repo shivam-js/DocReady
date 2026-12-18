@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Download,
   Loader2,
-  Sparkles,
 } from 'lucide-react';
 import type { DocRuleSpec } from '../data/presets';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -13,6 +12,7 @@ import {
   fixDocumentImage,
   type FixOptions,
   type FixedOutput,
+  type InkColorMode,
 } from '../lib/imageFixer';
 import type { DetectionResult, DocKind, LoadedFileInfo } from '../types/document';
 
@@ -22,6 +22,7 @@ interface FixerPanelProps {
   activeKind: DocKind;
   presetId: string;
   activeRule: DocRuleSpec;
+  detection: DetectionResult | null;
 }
 
 function getTodayIso(): string {
@@ -45,7 +46,7 @@ export function FixerPanel({
   presetId,
   activeRule,
   detection,
-}: FixerPanelProps & { detection: DetectionResult | null }) {
+}: FixerPanelProps) {
   const { t } = useLanguage();
   const [options, setOptions] = useState<FixOptions>({
     trimBlackBars: true,
@@ -55,13 +56,15 @@ export function FixerPanel({
     addNameDate: false,
     candidateName: '',
     photoDate: getTodayIso(),
+    erasePaperShadows: true,
+    tightInkCrop: true,
+    inkColor: 'original',
   });
   const [output, setOutput] = useState<FixedOutput | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState(false);
 
-  // Re-render real output automatically whenever source image, rule, type, or toggle changes.
   useEffect(() => {
     let cancelled = false;
     setIsProcessing(true);
@@ -121,8 +124,23 @@ export function FixerPanel({
     setDownloaded(true);
   };
 
-  const toggle = (key: keyof Pick<FixOptions, 'trimBlackBars' | 'smartCrop' | 'balanceLighting' | 'cleanWhiteBg' | 'addNameDate'>) => {
+  const toggle = (
+    key: keyof Pick<
+      FixOptions,
+      | 'trimBlackBars'
+      | 'smartCrop'
+      | 'balanceLighting'
+      | 'cleanWhiteBg'
+      | 'addNameDate'
+      | 'erasePaperShadows'
+      | 'tightInkCrop'
+    >
+  ) => {
     setOptions((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const setInkColor = (mode: InkColorMode) => {
+    setOptions((prev) => ({ ...prev, inkColor: mode }));
   };
 
   const isPhoto = activeKind === 'photo';
@@ -139,7 +157,7 @@ export function FixerPanel({
             {t.fixer.stepLabel}
           </p>
           <h2 className="text-sm font-bold text-[var(--ink)] sm:text-base">
-            {t.fixer.heading}
+            {isPhoto ? t.fixer.heading : t.fixer.scannerHeading}
           </h2>
         </div>
 
@@ -176,7 +194,7 @@ export function FixerPanel({
               label={t.fixer.toggles.trimBlackBars}
               onClick={() => toggle('trimBlackBars')}
             />
-            {isPhoto && (
+            {isPhoto ? (
               <>
                 <ToggleChip
                   checked={options.smartCrop}
@@ -199,14 +217,58 @@ export function FixerPanel({
                   onClick={() => toggle('addNameDate')}
                 />
               </>
+            ) : (
+              <>
+                <ToggleChip
+                  checked={options.erasePaperShadows}
+                  label={t.fixer.toggles.erasePaperShadows}
+                  onClick={() => toggle('erasePaperShadows')}
+                />
+                <ToggleChip
+                  checked={options.tightInkCrop}
+                  label={t.fixer.toggles.tightInkCrop}
+                  onClick={() => toggle('tightInkCrop')}
+                />
+              </>
             )}
           </div>
 
+          {/* Ink color selector for Signature & Thumbprint scanner mode */}
           {!isPhoto && (
-            <p className="flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
-              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-              {t.fixer.signScannerComingNote}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                {t.fixer.inkColorLabel}
+              </span>
+              {(['original', 'black', 'blue'] as InkColorMode[]).map((mode) => {
+                const active = options.inkColor === mode;
+                const dotColor =
+                  mode === 'black'
+                    ? 'bg-neutral-900 dark:bg-neutral-100'
+                    : mode === 'blue'
+                      ? 'bg-[#1D4ED8]'
+                      : 'bg-gradient-to-br from-neutral-700 to-blue-600';
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setInkColor(mode)}
+                    aria-pressed={active}
+                    className={[
+                      'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-all cursor-pointer',
+                      active
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]',
+                    ].join(' ')}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-2.5 w-2.5 rounded-full border border-white/40 ${dotColor}`}
+                    />
+                    {t.fixer.inkColors[mode]}
+                  </button>
+                );
+              })}
+            </div>
           )}
 
           {/* Optional Name + Date inputs */}
@@ -271,10 +333,10 @@ export function FixerPanel({
                 </span>
               )}
             </div>
-            <div className="relative flex h-52 items-center justify-center overflow-hidden rounded-lg border border-[var(--pass-border)] bg-white p-2">
+            <div className="relative flex h-52 items-center justify-center overflow-hidden rounded-lg border border-[var(--pass-border)] bg-[#eceae4] dark:bg-[#1f2630] p-3">
               {isProcessing ? (
-                <div className="flex items-center gap-2 text-xs font-medium text-neutral-600">
-                  <Loader2 className="h-4 w-4 animate-spin text-[#183A63]" />
+                <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-secondary)]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
                   {t.fixer.processing}
                 </div>
               ) : output ? (
@@ -282,7 +344,7 @@ export function FixerPanel({
                   <img
                     src={output.url}
                     alt={t.fixer.afterLabel}
-                    className="max-h-full max-w-full object-contain shadow-xs"
+                    className="max-h-full max-w-full rounded-[2px] border border-black/10 bg-white object-contain shadow-sm"
                   />
                   {output.withinKbLimit && (
                     <span
@@ -362,7 +424,6 @@ export function FixerPanel({
           </p>
         )}
 
-        {/* Primary download button */}
         <button
           type="button"
           disabled={!output || isProcessing}

@@ -114,6 +114,7 @@ export interface Translations {
   fixer: {
     stepLabel: string;
     heading: string;
+    scannerHeading: string;
     readyBadge: string;
     checkLimitBadge: string;
     toggles: {
@@ -122,8 +123,15 @@ export interface Translations {
       balanceLighting: string;
       cleanWhiteBg: string;
       addNameDate: string;
+      erasePaperShadows: string;
+      tightInkCrop: string;
     };
-    signScannerComingNote: string;
+    inkColorLabel: string;
+    inkColors: {
+      original: string;
+      black: string;
+      blue: string;
+    };
     candidateName: string;
     namePlaceholder: string;
     photoDate: string;
@@ -142,6 +150,10 @@ export interface Translations {
       lighting: string;
       whiteBg: string;
       nameDate: string;
+      shadowClean: string;
+      tightCrop: string;
+      inkBlack: string;
+      inkBlue: string;
     };
     minSizeNote: string;
     downloadBtn: (size: string, fmt: string) => string;
@@ -361,6 +373,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fixer: {
       stepLabel: 'Step 3 · Fix & download',
       heading: 'Auto-fix to exact limits',
+      scannerHeading: 'Clean scan & exact KB sizing',
       readyBadge: 'Passes size & pixel limits',
       checkLimitBadge: 'Check size limit',
       toggles: {
@@ -369,9 +382,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         balanceLighting: 'Balance lighting',
         cleanWhiteBg: 'White background',
         addNameDate: 'Name & date strip',
+        erasePaperShadows: 'Erase paper shadows',
+        tightInkCrop: 'Tight crop around ink',
       },
-      signScannerComingNote:
-        'Full paper shadow & line cleanup scanner arrives in Feature #5.',
+      inkColorLabel: 'Ink color:',
+      inkColors: {
+        original: 'Original',
+        black: 'Black ink',
+        blue: 'Blue ink',
+      },
       candidateName: 'Name on photo',
       namePlaceholder: 'e.g. SHIVAM PRASAD',
       photoDate: 'Date of photo',
@@ -390,6 +409,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         lighting: 'Lighting balanced',
         whiteBg: 'White background',
         nameDate: 'Name & date added',
+        shadowClean: 'Paper whitened',
+        tightCrop: 'Ink tightly cropped',
+        inkBlack: 'Crisp black ink',
+        inkBlue: 'Crisp blue ink',
       },
       minSizeNote: 'Padded safely to meet min KB',
       downloadBtn: (size, fmt) => `Download ready ${fmt} (${size})`,
@@ -785,6 +808,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fixer: {
       stepLabel: 'चरण 3 · ठीक करें व डाउनलोड करें',
       heading: 'सही साइज़ और KB में बदलें',
+      scannerHeading: 'साफ़ स्कैन व सही KB साइज़',
       readyBadge: 'साइज़ व पिक्सल सीमा में',
       checkLimitBadge: 'साइज़ सीमा जाँचें',
       toggles: {
@@ -793,9 +817,15 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         balanceLighting: 'रोशनी सुधारें',
         cleanWhiteBg: 'सफ़ेद बैकग्राउंड',
         addNameDate: 'नाम व तारीख़ पट्टी',
+        erasePaperShadows: 'कागज़ की छाया हटाएँ',
+        tightInkCrop: 'स्याही के पास से क्रॉप',
       },
-      signScannerComingNote:
-        'कागज़ की छाया व लाइन हटाने वाला एडवांस स्कैनर फीचर #5 में आ रहा है।',
+      inkColorLabel: 'स्याही रंग:',
+      inkColors: {
+        original: 'असली',
+        black: 'काली स्याही',
+        blue: 'नीली स्याही',
+      },
       candidateName: 'फ़ोटो पर नाम',
       namePlaceholder: 'जैसे: SHIVAM PRASAD',
       photoDate: 'फ़ोटो की तारीख़',
@@ -814,6 +844,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         lighting: 'रोशनी सुधारी',
         whiteBg: 'सफ़ेद बैकग्राउंड',
         nameDate: 'नाम व तारीख़ जोड़े',
+        shadowClean: 'कागज़ सफ़ेद किया',
+        tightCrop: 'किनारों से क्रॉप किया',
+        inkBlack: 'गहरी काली स्याही',
+        inkBlue: 'साफ़ नीली स्याही',
       },
       minSizeNote: 'न्यूनतम KB पूरी करने के लिए सुरक्षित पैडिंग',
       downloadBtn: (size, fmt) => `तैयार ${fmt} डाउनलोड करें (${size})`,

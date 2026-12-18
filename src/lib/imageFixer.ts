@@ -1,6 +1,8 @@
 import type { DocRuleSpec } from '../data/presets';
 import type { DetectionResult, DocKind } from '../types/document';
 
+export type InkColorMode = 'original' | 'black' | 'blue';
+
 export interface FixOptions {
   trimBlackBars: boolean;
   smartCrop: boolean;
@@ -9,6 +11,10 @@ export interface FixOptions {
   addNameDate: boolean;
   candidateName: string;
   photoDate: string; // YYYY-MM-DD or free text
+  // Feature #5: Signature & Thumb Scanner options
+  erasePaperShadows: boolean;
+  tightInkCrop: boolean;
+  inkColor: InkColorMode;
 }
 
 export interface FixedOutput {
@@ -67,7 +73,7 @@ function findBlackBarTrimRect(img: HTMLImageElement): { rect: Rect; trimmed: boo
     }
     const mean = sum / sw;
     const std = Math.sqrt(Math.max(0, sumSq / sw - mean * mean));
-    return mean < 30 && std < 18;
+    return mean < 32 && std < 20;
   };
 
   const colIsBlack = (x: number, y0: number, y1: number): boolean => {
@@ -81,7 +87,7 @@ function findBlackBarTrimRect(img: HTMLImageElement): { rect: Rect; trimmed: boo
     }
     const mean = sum / count;
     const std = Math.sqrt(Math.max(0, sumSq / count - mean * mean));
-    return mean < 30 && std < 18;
+    return mean < 32 && std < 20;
   };
 
   let y0 = 0;
@@ -99,9 +105,9 @@ function findBlackBarTrimRect(img: HTMLImageElement): { rect: Rect; trimmed: boo
     return { rect: { x: 0, y: 0, w: natW, h: natH }, trimmed: false };
   }
 
-  // Shave 1 extra sample pixel inward so no dark anti-aliased edge line leaks into the crop.
-  const padX = Math.min(2, Math.floor((x1 - x0) * 0.01));
-  const padY = Math.min(2, Math.floor((y1 - y0) * 0.01));
+  // Shave a tiny inset so no dark anti-aliased edge line leaks into white-bg sampling.
+  const padX = Math.max(2, Math.min(4, Math.floor((x1 - x0) * 0.015)));
+  const padY = Math.max(2, Math.min(4, Math.floor((y1 - y0) * 0.015)));
 
   const rx = Math.round(((x0 + padX) / sw) * natW);
   const ry = Math.round(((y0 + padY) / sh) * natH);
@@ -119,25 +125,17 @@ function findBlackBarTrimRect(img: HTMLImageElement): { rect: Rect; trimmed: boo
   };
 }
 
-function computeCropRect(
+function computePhotoCropRect(
   source: Rect,
   targetAspect: number,
-  kind: DocKind,
   detection: DetectionResult | null,
   natW: number,
   natH: number,
   useSmartFaceCrop: boolean
-): Rect {
+): { crop: Rect; usedFace: boolean } {
   const srcAspect = source.w / source.h;
-
-  // For signatures/thumbs: keep the entire content centered inside a white canvas (never clip ink!).
-  if (kind !== 'photo') {
-    return source;
-  }
-
   const faceBox = detection?.face.boxes[0];
 
-  // If face is detected and smart crop is on, frame head + shoulders cleanly using passport proportions.
   if (useSmartFaceCrop && faceBox) {
     const fx = faceBox.x * natW;
     const fy = faceBox.y * natH;
@@ -146,11 +144,14 @@ function computeCropRect(
     const fCenterX = fx + fw / 2;
     const fCenterY = fy + fh / 2;
 
-    // Aim for face height ~46–52% of crop height so hair, ears, neck & shoulders fit comfortably.
-    let cropH = fh / 0.46;
+    // Slightly looser framing for square crops (UPSC/Passport) so hair never feels tight at top.
+    const isSquareish = targetAspect >= 0.9 && targetAspect <= 1.15;
+    const faceShare = isSquareish ? 0.42 : 0.46;
+    const eyeLineShare = isSquareish ? 0.47 : 0.44;
+
+    let cropH = fh / faceShare;
     let cropW = cropH * targetAspect;
 
-    // Clamp crop size to fit inside the trimmed source bounds.
     if (cropW > source.w) {
       cropW = source.w;
       cropH = cropW / targetAspect;
@@ -160,50 +161,52 @@ function computeCropRect(
       cropW = cropH * targetAspect;
     }
 
-    // Place face center around 44% down from the top (leaves crisp headroom above hair).
     let cx = fCenterX - cropW / 2;
-    let cy = fCenterY - cropH * 0.44;
+    let cy = fCenterY - cropH * eyeLineShare;
 
     cx = Math.max(source.x, Math.min(source.x + source.w - cropW, cx));
     cy = Math.max(source.y, Math.min(source.y + source.h - cropH, cy));
 
     return {
-      x: Math.round(cx),
-      y: Math.round(cy),
-      w: Math.max(16, Math.round(cropW)),
-      h: Math.max(16, Math.round(cropH)),
+      crop: {
+        x: Math.round(cx),
+        y: Math.round(cy),
+        w: Math.max(16, Math.round(cropW)),
+        h: Math.max(16, Math.round(cropH)),
+      },
+      usedFace: true,
     };
   }
 
-  // Standard aspect-preserving cover crop biased slightly upward for portraits.
   if (srcAspect > targetAspect) {
     const cropW = source.h * targetAspect;
     return {
-      x: Math.round(source.x + (source.w - cropW) / 2),
-      y: source.y,
-      w: Math.round(cropW),
-      h: source.h,
+      crop: {
+        x: Math.round(source.x + (source.w - cropW) / 2),
+        y: source.y,
+        w: Math.round(cropW),
+        h: source.h,
+      },
+      usedFace: false,
     };
   } else {
     const cropH = source.w / targetAspect;
     return {
-      x: source.x,
-      y: Math.round(source.y + (source.h - cropH) * 0.25),
-      w: source.w,
-      h: Math.round(cropH),
+      crop: {
+        x: source.x,
+        y: Math.round(source.y + (source.h - cropH) * 0.25),
+        w: source.w,
+        h: Math.round(cropH),
+      },
+      usedFace: false,
     };
   }
 }
 
-/**
- * Gentle lighting balance: lifts dim indoor photos slightly and cleans dull grey cast
- * without altering facial features or skin identity.
- */
 function applyGentleLightingBalance(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   const imageData = ctx.getImageData(0, 0, w, h);
   const d = imageData.data;
 
-  // Measure average luminance (sample every 4th pixel for speed).
   let lumSum = 0;
   let samples = 0;
   for (let i = 0; i < d.length; i += 16) {
@@ -212,9 +215,8 @@ function applyGentleLightingBalance(ctx: CanvasRenderingContext2D, w: number, h:
   }
   const meanLum = samples > 0 ? lumSum / samples : 140;
 
-  // Only lift gently if photo is noticeably dim/mid-dark, never blow out bright studio shots.
-  const brightnessGain = meanLum < 128 ? 1.12 : meanLum < 155 ? 1.06 : 1.02;
-  const contrastFactor = 1.06;
+  const brightnessGain = meanLum < 128 ? 1.1 : meanLum < 158 ? 1.05 : 1.01;
+  const contrastFactor = 1.05;
 
   for (let i = 0; i < d.length; i += 4) {
     for (let c = 0; c < 3; c++) {
@@ -227,64 +229,74 @@ function applyGentleLightingBalance(ctx: CanvasRenderingContext2D, w: number, h:
   ctx.putImageData(imageData, 0, 0);
 }
 
+function median(values: number[]): number {
+  if (values.length === 0) return 240;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
 /**
- * Border-connected flood-fill background cleaner: replaces plain uniform background
- * connected to the top/left/right edges with pure white (#FFFFFF), softly feathering edges
- * while keeping the central face region protected.
+ * Upgraded border-connected white background cleaner:
+ * Uses MEDIAN color of upper-left & upper-right wall patches (immune to hair or dark border pixels!)
+ * and flood-fills connected plain-wall pixels to crisp #FFFFFF while protecting the face center.
  */
 function cleanConnectedBackgroundToWhite(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number
-): void {
+): boolean {
   const imageData = ctx.getImageData(0, 0, w, h);
   const d = imageData.data;
 
-  // Sample average edge color from upper left/right/top strip (avoids shoulders at bottom).
-  let sr = 0;
-  let sg = 0;
-  let sb = 0;
-  let count = 0;
+  const rs: number[] = [];
+  const gs: number[] = [];
+  const bs: number[] = [];
 
-  const samplePx = (x: number, y: number) => {
-    const idx = (y * w + x) * 4;
-    sr += d[idx];
-    sg += d[idx + 1];
-    sb += d[idx + 2];
-    count++;
-  };
+  const patchW = Math.max(4, Math.floor(w * 0.12));
+  const patchH = Math.max(4, Math.floor(h * 0.16));
+  const inset = Math.min(3, Math.floor(w * 0.01));
 
-  for (let x = 0; x < w; x += Math.max(1, Math.floor(w / 40))) {
-    samplePx(x, 0);
-    if (h > 4) samplePx(x, 2);
+  // Sample left & right upper wall corners (avoids top-center hair!).
+  for (let y = inset; y < Math.min(h, inset + patchH); y += 2) {
+    for (let x = inset; x < Math.min(w, inset + patchW); x += 2) {
+      const l = (y * w + x) * 4;
+      rs.push(d[l]);
+      gs.push(d[l + 1]);
+      bs.push(d[l + 2]);
+
+      const rx = w - 1 - x;
+      const rIdx = (y * w + rx) * 4;
+      rs.push(d[rIdx]);
+      gs.push(d[rIdx + 1]);
+      bs.push(d[rIdx + 2]);
+    }
   }
-  for (let y = 0; y < Math.floor(h * 0.55); y += Math.max(1, Math.floor(h / 40))) {
-    samplePx(0, y);
-    samplePx(w - 1, y);
+
+  if (rs.length === 0) return false;
+  const br = median(rs);
+  const bg = median(gs);
+  const bb = median(bs);
+
+  // Measure wall uniformity using median deviation (robust against a stray dark line).
+  const devs: number[] = [];
+  for (let i = 0; i < rs.length; i++) {
+    devs.push(Math.hypot(rs[i] - br, gs[i] - bg, bs[i] - bb));
   }
+  const medDev = median(devs);
+  if (medDev > 38) return false;
 
-  if (count === 0) return;
-  const br = sr / count;
-  const bg = sg / count;
-  const bb = sb / count;
+  // Don't bother if wall is already essentially pure white.
+  const wallLum = 0.299 * br + 0.587 * bg + 0.114 * bb;
+  if (wallLum < 95) return false;
 
-  // Only clean plain-ish backgrounds; skip chaotic outdoor photos so we never chew hair/edges.
-  let diffSum = 0;
-  for (let x = 0; x < w; x += Math.max(1, Math.floor(w / 30))) {
-    const idx = x * 4;
-    diffSum += Math.hypot(d[idx] - br, d[idx + 1] - bg, d[idx + 2] - bb);
-  }
-  const avgBorderDiff = diffSum / Math.max(1, Math.floor(w / Math.max(1, Math.floor(w / 30))));
-  if (avgBorderDiff > 44) return;
+  const tolerance = 54;
+  const softFeather = 78;
 
-  const tolerance = 56;
-  const softFeather = 76;
-
-  // Protect an inner oval covering the center face region.
+  // Protect inner head/face oval (never erase skin or teeth even if bright!).
   const cx = w * 0.5;
-  const cy = h * 0.44;
-  const rx = w * 0.28;
-  const ry = h * 0.3;
+  const cy = h * 0.45;
+  const rx = w * 0.27;
+  const ry = h * 0.31;
 
   const visited = new Uint8Array(w * h);
   const queue = new Int32Array(w * h);
@@ -297,7 +309,7 @@ function cleanConnectedBackgroundToWhite(
     if (visited[pos]) return;
     const nx = (x - cx) / rx;
     const ny = (y - cy) / ry;
-    if (nx * nx + ny * ny < 0.85) return;
+    if (nx * nx + ny * ny < 0.88) return;
 
     const idx = pos * 4;
     const dist = Math.hypot(d[idx] - br, d[idx + 1] - bg, d[idx + 2] - bb);
@@ -307,14 +319,21 @@ function cleanConnectedBackgroundToWhite(
     }
   };
 
+  // Seed along top, left & right edges (including a few pixels inward to skip any 1px border).
   for (let x = 0; x < w; x++) {
     pushIfBg(x, 0);
+    if (h > 4) pushIfBg(x, Math.min(h - 1, inset + 1));
   }
-  for (let y = 0; y < Math.floor(h * 0.85); y++) {
+  for (let y = 0; y < Math.floor(h * 0.82); y++) {
     pushIfBg(0, y);
     pushIfBg(w - 1, y);
+    if (w > 4) {
+      pushIfBg(Math.min(w - 1, inset + 1), y);
+      pushIfBg(Math.max(0, w - 2 - inset), y);
+    }
   }
 
+  let changed = 0;
   while (head < tail) {
     const pos = queue[head++];
     const x = pos % w;
@@ -326,11 +345,13 @@ function cleanConnectedBackgroundToWhite(
       d[idx] = 255;
       d[idx + 1] = 255;
       d[idx + 2] = 255;
+      changed++;
     } else {
       const t = (dist - tolerance) / (softFeather - tolerance);
       d[idx] = Math.round(255 * (1 - t) + d[idx] * t);
       d[idx + 1] = Math.round(255 * (1 - t) + d[idx + 1] * t);
       d[idx + 2] = Math.round(255 * (1 - t) + d[idx + 2] * t);
+      changed++;
     }
 
     pushIfBg(x - 1, y);
@@ -339,7 +360,233 @@ function cleanConnectedBackgroundToWhite(
     pushIfBg(x, y + 1);
   }
 
+  if (changed > w * h * 0.03) {
+    ctx.putImageData(imageData, 0, 0);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Feature #5: Adaptive Paper Shadow Eraser + Crisp Ink Scanner.
+ * Normalizes uneven grey/yellow indoor paper lighting into pure #FFFFFF while keeping
+ * handwritten strokes and thumbprint ridges razor sharp and unbroken!
+ */
+function scanDocumentCanvas(
+  img: HTMLImageElement,
+  source: Rect,
+  kind: DocKind,
+  eraseShadows: boolean,
+  inkColor: InkColorMode
+): HTMLCanvasElement {
+  // Work at a generous clean resolution before downscaling to final target pixels.
+  const maxWork = 900;
+  const scale = Math.min(2.5, maxWork / Math.max(source.w, source.h));
+  const w = Math.max(64, Math.round(source.w * scale));
+  const h = Math.max(64, Math.round(source.h * scale));
+
+  const work = document.createElement('canvas');
+  work.width = w;
+  work.height = h;
+  const ctx = work.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return work;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, source.x, source.y, source.w, source.h, 0, 0, w, h);
+
+  if (!eraseShadows && inkColor === 'original') {
+    return work;
+  }
+
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const d = imageData.data;
+
+  // Compute local paper background luminance on a coarse grid (handles shadows & uneven bulbs!).
+  const gridX = 8;
+  const gridY = 8;
+  const bgGrid = new Float32Array(gridX * gridY);
+
+  for (let gy = 0; gy < gridY; gy++) {
+    const yStart = Math.floor((gy / gridY) * h);
+    const yEnd = Math.floor(((gy + 1) / gridY) * h);
+    for (let gx = 0; gx < gridX; gx++) {
+      const xStart = Math.floor((gx / gridX) * w);
+      const xEnd = Math.floor(((gx + 1) / gridX) * w);
+
+      const hist = new Uint32Array(256);
+      let count = 0;
+      for (let y = yStart; y < yEnd; y += 2) {
+        for (let x = xStart; x < xEnd; x += 2) {
+          const idx = (y * w + x) * 4;
+          const lum = Math.round(0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2]);
+          hist[lum]++;
+          count++;
+        }
+      }
+
+      // Use 85th percentile luminance as local paper tone (ignores ink strokes!).
+      let cum = 0;
+      let p85 = 240;
+      const target = count * 0.85;
+      for (let v = 0; v < 256; v++) {
+        cum += hist[v];
+        if (cum >= target) {
+          p85 = v;
+          break;
+        }
+      }
+      bgGrid[gy * gridX + gx] = Math.max(70, p85);
+    }
+  }
+
+  const sampleLocalBg = (x: number, y: number): number => {
+    const fx = (x / Math.max(1, w - 1)) * (gridX - 1);
+    const fy = (y / Math.max(1, h - 1)) * (gridY - 1);
+    const x0 = Math.floor(fx);
+    const y0 = Math.floor(fy);
+    const x1 = Math.min(gridX - 1, x0 + 1);
+    const y1 = Math.min(gridY - 1, y0 + 1);
+    const tx = fx - x0;
+    const ty = fy - y0;
+
+    const v00 = bgGrid[y0 * gridX + x0];
+    const v10 = bgGrid[y0 * gridX + x1];
+    const v01 = bgGrid[y1 * gridX + x0];
+    const v11 = bgGrid[y1 * gridX + x1];
+
+    const top = v00 * (1 - tx) + v10 * tx;
+    const bot = v01 * (1 - tx) + v11 * tx;
+    return top * (1 - ty) + bot * ty;
+  };
+
+  // Thresholds tuned separately for thin cursive signatures vs dense thumbprint ridges.
+  const whiteCut = kind === 'thumb' ? 0.88 : 0.86;
+  const inkKnee = kind === 'thumb' ? 0.62 : 0.66;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      const r = d[idx];
+      const g = d[idx + 1];
+      const b = d[idx + 2];
+
+      const localBg = eraseShadows ? sampleLocalBg(x, y) : 255;
+      // Normalized brightness relative to local paper (1.0 = paper white, 0.2 = dark ink).
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const rel = lum / localBg;
+
+      // Also detect colored ink (blue ballpoint / violet stamp pad) even if slightly lighter.
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+      const isColoredStroke = sat >= 0.2 && rel < 0.96;
+
+      if (eraseShadows && rel >= whiteCut && !isColoredStroke) {
+        // Pure clean white paper!
+        d[idx] = 255;
+        d[idx + 1] = 255;
+        d[idx + 2] = 255;
+        continue;
+      }
+
+      // Compute clean ink strength (0 = paper white, 1 = full crisp ink).
+      const effectiveRel = isColoredStroke ? Math.min(rel, 0.82) : rel;
+      let inkStrength = 1 - effectiveRel;
+      if (eraseShadows) {
+        // Smooth S-curve stretch preserves delicate thumb ridges & curved strokes!
+        const norm = (whiteCut - Math.min(whiteCut, effectiveRel)) / (whiteCut - inkKnee * 0.45);
+        inkStrength = Math.max(0, Math.min(1, Math.pow(norm, kind === 'thumb' ? 1.1 : 1.05)));
+      }
+
+      if (inkColor === 'black') {
+        const v = Math.round(255 * (1 - inkStrength * 0.94));
+        d[idx] = v;
+        d[idx + 1] = v;
+        d[idx + 2] = v;
+      } else if (inkColor === 'blue') {
+        // Crisp official ballpoint / stamp-pad navy blue (#102E8A).
+        d[idx] = Math.round(255 * (1 - inkStrength) + 16 * inkStrength);
+        d[idx + 1] = Math.round(255 * (1 - inkStrength) + 46 * inkStrength);
+        d[idx + 2] = Math.round(255 * (1 - inkStrength) + 138 * inkStrength);
+      } else {
+        // Keep natural ink hue while lifting paper background evenly to white!
+        const gain = eraseShadows ? 255 / localBg : 1;
+        let nr = Math.min(255, r * gain);
+        let ng = Math.min(255, g * gain);
+        let nb = Math.min(255, b * gain);
+
+        if (eraseShadows) {
+          // Gently deepen actual ink strokes so they look crisp and freshly scanned.
+          const deepen = 1 - inkStrength * 0.36;
+          nr = Math.max(0, nr * deepen);
+          ng = Math.max(0, ng * deepen);
+          nb = Math.max(0, nb * deepen);
+        }
+
+        d[idx] = Math.round(nr);
+        d[idx + 1] = Math.round(ng);
+        d[idx + 2] = Math.round(nb);
+      }
+    }
+  }
+
   ctx.putImageData(imageData, 0, 0);
+  return work;
+}
+
+/**
+ * Tightly finds the signature or thumbprint ink bounds on a scanned white canvas
+ * (ignoring tiny stray dust specks) and returns a cleanly padded crop box.
+ */
+function findTightInkBounds(canvas: HTMLCanvasElement): Rect | null {
+  const w = canvas.width;
+  const h = canvas.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const rowHits = new Uint32Array(h);
+  const colHits = new Uint32Array(w);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      if (lum < 232) {
+        rowHits[y]++;
+        colHits[x]++;
+      }
+    }
+  }
+
+  const minRowPx = Math.max(2, Math.floor(w * 0.004));
+  const minColPx = Math.max(2, Math.floor(h * 0.004));
+
+  let y0 = 0;
+  let y1 = h - 1;
+  while (y0 < h && rowHits[y0] < minRowPx) y0++;
+  while (y1 > y0 && rowHits[y1] < minRowPx) y1--;
+
+  let x0 = 0;
+  let x1 = w - 1;
+  while (x0 < w && colHits[x0] < minColPx) x0++;
+  while (x1 > x0 && colHits[x1] < minColPx) x1--;
+
+  if (x1 <= x0 + 8 || y1 <= y0 + 8) return null;
+
+  // Add comfortable clean white breathing margin around ink strokes/ridges.
+  const padX = Math.max(6, Math.round((x1 - x0) * 0.08));
+  const padY = Math.max(6, Math.round((y1 - y0) * 0.12));
+
+  const rx = Math.max(0, x0 - padX);
+  const ry = Math.max(0, y0 - padY);
+  const rw = Math.min(w - rx, x1 - x0 + 1 + padX * 2);
+  const rh = Math.min(h - ry, y1 - y0 + 1 + padY * 2);
+
+  return { x: rx, y: ry, w: rw, h: rh };
 }
 
 function formatDateDisplay(iso: string): string {
@@ -373,7 +620,13 @@ function drawNameDateStrip(
   ctx.textBaseline = 'middle';
 
   if (cleanName && cleanDate) {
-    const nameSize = Math.max(10, Math.min(Math.round(stripH * 0.34), Math.round((w * 0.9) / Math.max(8, cleanName.length * 0.65))));
+    const nameSize = Math.max(
+      10,
+      Math.min(
+        Math.round(stripH * 0.34),
+        Math.round((w * 0.9) / Math.max(8, cleanName.length * 0.65))
+      )
+    );
     const dateSize = Math.max(9, Math.round(stripH * 0.28));
 
     ctx.font = `700 ${nameSize}px "Plus Jakarta Sans", Arial, sans-serif`;
@@ -402,13 +655,8 @@ function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number):
   });
 }
 
-/**
- * Safely pads a JPEG below minKB using standard RFC/ISO JPEG COM (0xFFFE) comment segments.
- * Preserves 100% of image pixels and sharpness without artificially blurring or bloating resolution.
- */
 async function padJpegToMinBytes(blob: Blob, minBytes: number): Promise<Blob> {
   const original = new Uint8Array(await blob.arrayBuffer());
-  // Valid JPEG starts with SOI marker 0xFF 0xD8.
   if (original.length < 4 || original[0] !== 0xff || original[1] !== 0xd8) {
     return blob;
   }
@@ -419,15 +667,13 @@ async function padJpegToMinBytes(blob: Blob, minBytes: number): Promise<Blob> {
   const chunks: Uint8Array[] = [original.subarray(0, 2)];
 
   while (needed > 0) {
-    // Each COM segment has 4 bytes overhead (FF FE + 2-byte big-endian length).
     const payloadLen = Math.min(60000, Math.max(1, needed - 4));
-    const segLen = payloadLen + 2; // includes the 2 length bytes itself
+    const segLen = payloadLen + 2;
     const seg = new Uint8Array(payloadLen + 4);
     seg[0] = 0xff;
     seg[1] = 0xfe;
     seg[2] = (segLen >> 8) & 0xff;
     seg[3] = segLen & 0xff;
-    // Fill payload with ASCII spaces (harmless valid comment bytes).
     seg.fill(0x20, 4);
     chunks.push(seg);
     needed -= seg.length;
@@ -449,10 +695,8 @@ export async function fixDocumentImage(
   const natH = img.naturalHeight || img.height;
   const targetW = rule.widthPx;
   const targetH = rule.heightPx;
-  const targetAspect = targetW / targetH;
   const appliedFixes: string[] = [];
 
-  // 1) Optional auto-trim solid black letterbox/pillarbox bars.
   const trimResult = options.trimBlackBars
     ? findBlackBarTrimRect(img)
     : { rect: { x: 0, y: 0, w: natW, h: natH }, trimmed: false };
@@ -461,8 +705,10 @@ export async function fixDocumentImage(
     appliedFixes.push('blackBars');
   }
 
-  // 2) Compute final draw rectangle.
-  const hasNameDate = kind === 'photo' && options.addNameDate && (options.candidateName.trim() || options.photoDate.trim());
+  const hasNameDate =
+    kind === 'photo' &&
+    options.addNameDate &&
+    Boolean(options.candidateName.trim() || options.photoDate.trim());
   const stripH = hasNameDate ? Math.max(26, Math.round(targetH * 0.145)) : 0;
   const photoAreaH = targetH - stripH;
   const photoAspect = targetW / photoAreaH;
@@ -479,10 +725,9 @@ export async function fixDocumentImage(
   ctx.imageSmoothingQuality = 'high';
 
   if (kind === 'photo') {
-    const crop = computeCropRect(
+    const { crop, usedFace } = computePhotoCropRect(
       trimResult.rect,
       photoAspect,
-      kind,
       detection,
       natW,
       natH,
@@ -490,12 +735,7 @@ export async function fixDocumentImage(
     );
 
     ctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, targetW, photoAreaH);
-
-    if (options.smartCrop && detection?.face.boxes[0]) {
-      appliedFixes.push('faceCrop');
-    } else {
-      appliedFixes.push('resized');
-    }
+    appliedFixes.push(usedFace ? 'faceCrop' : 'resized');
 
     if (options.balanceLighting) {
       applyGentleLightingBalance(ctx, targetW, photoAreaH);
@@ -503,8 +743,8 @@ export async function fixDocumentImage(
     }
 
     if (options.cleanWhiteBg) {
-      cleanConnectedBackgroundToWhite(ctx, targetW, photoAreaH);
-      appliedFixes.push('whiteBg');
+      const cleaned = cleanConnectedBackgroundToWhite(ctx, targetW, photoAreaH);
+      if (cleaned) appliedFixes.push('whiteBg');
     }
 
     if (hasNameDate) {
@@ -512,12 +752,38 @@ export async function fixDocumentImage(
       appliedFixes.push('nameDate');
     }
   } else {
-    // Signature / thumb impression: fit entire trimmed ink region cleanly on white with slight padding.
-    const padX = Math.round(targetW * 0.04);
-    const padY = Math.round(targetH * 0.06);
+    // Feature #5: Signature & Thumb Scanner Mode!
+    const scanned = scanDocumentCanvas(
+      img,
+      trimResult.rect,
+      kind,
+      options.erasePaperShadows,
+      options.inkColor
+    );
+
+    if (options.erasePaperShadows) {
+      appliedFixes.push('shadowClean');
+    }
+    if (options.inkColor === 'black') {
+      appliedFixes.push('inkBlack');
+    } else if (options.inkColor === 'blue') {
+      appliedFixes.push('inkBlue');
+    }
+
+    let inkRect: Rect = { x: 0, y: 0, w: scanned.width, h: scanned.height };
+    if (options.tightInkCrop) {
+      const tight = findTightInkBounds(scanned);
+      if (tight) {
+        inkRect = tight;
+        appliedFixes.push('tightCrop');
+      }
+    }
+
+    const padX = Math.round(targetW * 0.05);
+    const padY = Math.round(targetH * 0.08);
     const availW = Math.max(10, targetW - padX * 2);
     const availH = Math.max(10, targetH - padY * 2);
-    const srcAspect = trimResult.rect.w / trimResult.rect.h;
+    const srcAspect = inkRect.w / inkRect.h;
 
     let drawW = availW;
     let drawH = drawW / srcAspect;
@@ -529,22 +795,19 @@ export async function fixDocumentImage(
     const dx = Math.round((targetW - drawW) / 2);
     const dy = Math.round((targetH - drawH) / 2);
     ctx.drawImage(
-      img,
-      trimResult.rect.x,
-      trimResult.rect.y,
-      trimResult.rect.w,
-      trimResult.rect.h,
+      scanned,
+      inkRect.x,
+      inkRect.y,
+      inkRect.w,
+      inkRect.h,
       dx,
       dy,
       Math.round(drawW),
       Math.round(drawH)
     );
-    appliedFixes.push('resized');
-    // Note: keep targetAspect referenced cleanly without unused lint warning.
-    void targetAspect;
   }
 
-  // 3) Exact KB compression / encoding.
+  // Exact pixel & KB packing.
   const mime = rule.format === 'PNG' ? 'image/png' : 'image/jpeg';
   const minBytes = Math.round(rule.minKB * 1024);
   const maxBytes = Math.round(rule.maxKB * 1024);
@@ -556,7 +819,6 @@ export async function fixDocumentImage(
   if (mime === 'image/png') {
     blob = await canvasToBlob(canvas, mime, 1);
   } else {
-    // Binary search highest JPEG quality that stays strictly <= maxBytes.
     const highBlob = await canvasToBlob(canvas, mime, 0.96);
     if (highBlob.size <= maxBytes) {
       blob = highBlob;
@@ -582,7 +844,6 @@ export async function fixDocumentImage(
       qualityUsed = bestQ;
     }
 
-    // If still smaller than minKB (common for tiny 140×60 signatures), pad safely with JPEG COM bytes.
     if (blob.size < minBytes) {
       blob = await padJpegToMinBytes(blob, minBytes + 512);
       usedMinSizePadding = true;
