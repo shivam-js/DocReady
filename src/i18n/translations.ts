@@ -185,6 +185,26 @@ export interface Translations {
     values: Record<string, string>;
     tips: Record<string, string>;
   };
+  notice: {
+    openBtn: string;
+    title: string;
+    subtitle: string;
+    closeLabel: string;
+    apiKeyLabel: string;
+    getKeyLink: string;
+    apiKeyPrivacy: string;
+    uploadPdfBtn: string;
+    changePdfBtn: string;
+    removePdf: string;
+    pastePlaceholder: string;
+    extractBtn: string;
+    extractingBtn: string;
+    pdfOnlyError: string;
+    noRulesFound: string;
+    extractError: string;
+    extractedBadge: string;
+    applyBtn: string;
+  };
   preview: {
     sampleLabel: string;
     before: string;
@@ -508,6 +528,28 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         inkFrameTip: 'Turn on "Tight crop around ink" so your signature/thumb fills the frame.',
         orientTip: 'Most portals prefer a wide horizontal signature crop.',
       },
+    },
+    notice: {
+      openBtn: 'Read Notice PDF',
+      title: 'Extract rules from official notice',
+      subtitle:
+        'Upload the vacancy PDF or paste the photo/signature section. We quote the exact sentence so you can verify it.',
+      closeLabel: 'Close notice reader',
+      apiKeyLabel: 'Gemini API key',
+      getKeyLink: 'Get free key',
+      apiKeyPrivacy: 'Stored only inside your browser — never sent to DocReady servers.',
+      uploadPdfBtn: 'Upload notice PDF',
+      changePdfBtn: 'Change PDF',
+      removePdf: 'Remove PDF',
+      pastePlaceholder:
+        'Or paste the official photo / signature / thumb instructions from the website…',
+      extractBtn: 'Read rules with Gemini',
+      extractingBtn: 'Reading official notice…',
+      pdfOnlyError: 'Please choose a PDF file.',
+      noRulesFound: 'No photo, signature, or thumb limits found in that notice.',
+      extractError: 'Could not read the notice. Check your API key and try again.',
+      extractedBadge: 'Extracted · Verify quoted proof',
+      applyBtn: 'Apply these rules to Step 3',
     },
     preview: {
       sampleLabel: 'Sample preview',
@@ -1008,6 +1050,28 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         inkFrameTip: 'सही भराव के लिए "स्याही के पास से क्रॉप" चालू करें।',
         orientTip: 'ज़्यादातर फॉर्म आड़े (चौड़े) हस्ताक्षर माँगते हैं।',
       },
+    },
+    notice: {
+      openBtn: 'नोटिस PDF पढ़ें',
+      title: 'आधिकारिक नोटिस से नियम निकालें',
+      subtitle:
+        'भर्ती नोटिस PDF अपलोड करें या फ़ोटो/हस्ताक्षर वाला हिस्सा पेस्ट करें। जाँच के लिए असली वाक्य भी दिखेगा।',
+      closeLabel: 'नोटिस रीडर बंद करें',
+      apiKeyLabel: 'Gemini API कुंजी (Key)',
+      getKeyLink: 'मुफ़्त Key लें',
+      apiKeyPrivacy: 'सिर्फ़ आपके ब्राउज़र में सुरक्षित रहती है — किसी अन्य सर्वर पर नहीं जाती।',
+      uploadPdfBtn: 'नोटिस PDF चुनें',
+      changePdfBtn: 'PDF बदलें',
+      removePdf: 'PDF हटाएँ',
+      pastePlaceholder:
+        'या वेबसाइट से फ़ोटो / हस्ताक्षर / अंगूठे के नियम यहाँ पेस्ट करें…',
+      extractBtn: 'Gemini से नियम निकालें',
+      extractingBtn: 'नोटिस पढ़ा जा रहा है…',
+      pdfOnlyError: 'कृपया केवल PDF फ़ाइल चुनें।',
+      noRulesFound: 'इस नोटिस में फ़ोटो, हस्ताक्षर या अंगूठे के नियम नहीं मिले।',
+      extractError: 'नोटिस नहीं पढ़ा जा सका। अपनी API Key जाँचकर दोबारा कोशिश करें।',
+      extractedBadge: 'प्राप्त नियम · असली वाक्य मिलाकर जाँचें',
+      applyBtn: 'ये नियम चरण 3 में लागू करें',
     },
     preview: {
       sampleLabel: 'नमूना पूर्वावलोकन',

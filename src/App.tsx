@@ -16,6 +16,7 @@ import {
 } from './data/presets';
 import { useLanguage } from './i18n/LanguageContext';
 import { classifyDocumentImage } from './lib/documentClassifier';
+import type { NoticeExtractionResult } from './lib/noticeExtractor';
 import type {
   DetectionResult,
   DocKind,
@@ -118,6 +119,30 @@ export function App() {
     }));
   };
 
+  const handleApplyNoticeRules = (result: NoticeExtractionResult) => {
+    setCustomRules((prev) => {
+      const next = { ...prev };
+      (['photo', 'signature', 'thumb'] as DocKind[]).forEach((k) => {
+        const extracted = result.rules[k];
+        if (extracted) {
+          next[k] = {
+            widthPx: extracted.widthPx,
+            heightPx: extracted.heightPx,
+            physicalLabel: extracted.physicalLabel ?? result.examName,
+            minKB: extracted.minKB,
+            maxKB: extracted.maxKB,
+            format: extracted.format,
+            background: extracted.background,
+            note: `${result.examName}: ${extracted.note}`,
+            supportsNameDate: extracted.supportsNameDate,
+          };
+        }
+      });
+      return next;
+    });
+    setSelectedPresetId('custom');
+  };
+
   const handleClearFile = () => {
     requestIdRef.current++;
     setLoadedFile((prev) => {
@@ -191,6 +216,7 @@ export function App() {
                     customRule={customRules[activeKind]}
                     onSelectPreset={setSelectedPresetId}
                     onUpdateCustomRule={handleUpdateCustomRule}
+                    onApplyNoticeRules={handleApplyNoticeRules}
                   />
                 )}
 

@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ExternalLink,
+  FileText,
   Info,
   Search,
   SlidersHorizontal,
@@ -14,7 +15,9 @@ import {
   type PresetCategory,
 } from '../data/presets';
 import { useLanguage } from '../i18n/LanguageContext';
+import type { NoticeExtractionResult } from '../lib/noticeExtractor';
 import type { DocKind, LoadedFileInfo } from '../types/document';
+import { NoticeExtractor } from './NoticeExtractor';
 
 interface PresetSelectorProps {
   loadedFile: LoadedFileInfo;
@@ -23,6 +26,7 @@ interface PresetSelectorProps {
   customRule: DocRuleSpec;
   onSelectPreset: (presetId: string) => void;
   onUpdateCustomRule: (next: DocRuleSpec) => void;
+  onApplyNoticeRules: (result: NoticeExtractionResult) => void;
 }
 
 type FilterKey = 'all' | PresetCategory | 'custom';
@@ -46,10 +50,12 @@ export function PresetSelector({
   customRule,
   onSelectPreset,
   onUpdateCustomRule,
+  onApplyNoticeRules,
 }: PresetSelectorProps) {
   const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterKey>('all');
+  const [showNoticeReader, setShowNoticeReader] = useState(false);
 
   const isCustom = selectedPresetId === 'custom';
 
@@ -137,25 +143,53 @@ export function PresetSelector({
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            onSelectPreset('custom');
-            setFilter('custom');
-          }}
-          className={[
-            'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer',
-            isCustom
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-              : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]',
-          ].join(' ')}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          {t.presets.customBtn}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowNoticeReader((prev) => !prev)}
+            aria-pressed={showNoticeReader}
+            className={[
+              'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer',
+              showNoticeReader
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--accent)]/60 hover:text-[var(--ink)]',
+            ].join(' ')}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            {t.notice.openBtn}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectPreset('custom');
+              setFilter('custom');
+            }}
+            className={[
+              'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer',
+              isCustom
+                ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]',
+            ].join(' ')}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            {t.presets.customBtn}
+          </button>
+        </div>
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">
+        {showNoticeReader && (
+          <NoticeExtractor
+            activeKind={activeKind}
+            onApplyRules={(res) => {
+              onApplyNoticeRules(res);
+              setFilter('custom');
+              setShowNoticeReader(false);
+            }}
+            onClose={() => setShowNoticeReader(false)}
+          />
+        )}
         {filter !== 'custom' && (
           <div className="space-y-2.5">
             <div className="relative">
