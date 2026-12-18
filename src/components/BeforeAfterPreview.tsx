@@ -7,6 +7,14 @@ const SAMPLE_SRC = '/samples/passport-sample.jpg';
 export function BeforeAfterPreview() {
   const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
+  const gestureRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    startX: number;
+    startY: number;
+    mode: 'undecided' | 'horizontal' | 'vertical';
+  }>({ active: false, pointerId: null, startX: 0, startY: 0, mode: 'undecided' });
+
   const [split, setSplit] = useState(46);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -17,19 +25,76 @@ export function BeforeAfterPreview() {
     setSplit(Math.min(92, Math.max(8, raw)));
   }, []);
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  // Mouse clicks/drags anywhere on the stage slide immediately;
+  // touch gestures allow vertical page scrolling cleanly via `touch-pan-y`.
+  const handleStagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse') {
+      setIsDragging(true);
+      event.currentTarget.setPointerCapture(event.pointerId);
+      updateFromClientX(event.clientX);
+      return;
+    }
+
+    // For touch/pen: wait until movement direction is clear before engaging slider.
+    gestureRef.current = {
+      active: true,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      mode: 'undecided',
+    };
+  };
+
+  const handleStagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse') {
+      if (isDragging) updateFromClientX(event.clientX);
+      return;
+    }
+
+    const g = gestureRef.current;
+    if (!g.active || g.pointerId !== event.pointerId) return;
+
+    if (g.mode === 'undecided') {
+      const dx = Math.abs(event.clientX - g.startX);
+      const dy = Math.abs(event.clientY - g.startY);
+      if (dx < 6 && dy < 6) return;
+
+      if (dy > dx) {
+        // User is scrolling the page vertically — get out of the way immediately!
+        g.mode = 'vertical';
+        g.active = false;
+        setIsDragging(false);
+        return;
+      }
+
+      g.mode = 'horizontal';
+      setIsDragging(true);
+    }
+
+    if (g.mode === 'horizontal') {
+      updateFromClientX(event.clientX);
+    }
+  };
+
+  const handleStagePointerUp = () => {
+    gestureRef.current.active = false;
+    gestureRef.current.mode = 'undecided';
+    gestureRef.current.pointerId = null;
+    setIsDragging(false);
+  };
+
+  // Grabbing the center handle directly slides smoothly on both touch and mouse.
+  const handleKnobPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.stopPropagation();
     setIsDragging(true);
     event.currentTarget.setPointerCapture(event.pointerId);
     updateFromClientX(event.clientX);
   };
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handleKnobPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
+    event.stopPropagation();
     updateFromClientX(event.clientX);
-  };
-
-  const handlePointerUp = () => {
-    setIsDragging(false);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -58,7 +123,7 @@ export function BeforeAfterPreview() {
           </span>
         </div>
 
-        {/* Interactive Before / After stage */}
+        {/* Interactive Before / After stage — touch-pan-y lets phones scroll freely! */}
         <div
           ref={containerRef}
           role="slider"
@@ -67,12 +132,12 @@ export function BeforeAfterPreview() {
           aria-valuemin={8}
           aria-valuemax={92}
           aria-valuenow={Math.round(split)}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
+          onPointerDown={handleStagePointerDown}
+          onPointerMove={handleStagePointerMove}
+          onPointerUp={handleStagePointerUp}
+          onPointerCancel={handleStagePointerUp}
           onKeyDown={handleKeyDown}
-          className="relative aspect-[3.5/4.5] w-full select-none overflow-hidden rounded-xl border border-[var(--border)] bg-[#f4f2ed] touch-none cursor-ew-resize focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="relative aspect-[3.5/4.5] w-full select-none overflow-hidden rounded-xl border border-[var(--border)] bg-[#f4f2ed] touch-pan-y cursor-ew-resize focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           {/* AFTER layer (crisp white studio passport output) */}
           <div className="absolute inset-0 bg-white">
@@ -135,15 +200,19 @@ export function BeforeAfterPreview() {
             {t.preview.before}
           </span>
 
-          {/* Divider line & handle */}
+          {/* Divider line & touch-draggable handle */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-white shadow-[0_0_0_1px_rgba(19,24,32,0.18)]"
             style={{ left: `${split}%` }}
           >
             <div
+              onPointerDown={handleKnobPointerDown}
+              onPointerMove={handleKnobPointerMove}
+              onPointerUp={handleStagePointerUp}
+              onPointerCancel={handleStagePointerUp}
               className={[
-                'absolute top-1/2 left-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[var(--accent)] text-[var(--accent-ink)] shadow-lg transition-transform duration-150',
+                'pointer-events-auto touch-none absolute top-1/2 left-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-[var(--accent)] text-[var(--accent-ink)] shadow-lg transition-transform duration-150 cursor-ew-resize',
                 isDragging ? 'scale-110' : 'scale-100',
               ].join(' ')}
             >

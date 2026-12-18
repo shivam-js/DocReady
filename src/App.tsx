@@ -7,7 +7,6 @@ import { FixerPanel } from './components/FixerPanel';
 import { Footer } from './components/Footer';
 import { FormPackTray } from './components/FormPackTray';
 import { HowItWorks } from './components/HowItWorks';
-import { LanguageSwitcher } from './components/LanguageSwitcher';
 import { Navbar } from './components/Navbar';
 import { PresetSelector } from './components/PresetSelector';
 import { SupportedStrip } from './components/SupportedStrip';
@@ -192,11 +191,8 @@ export function App() {
       <Navbar theme={theme} onToggleTheme={toggleTheme} />
 
       <main className="flex-1">
-        {/* Top-right language switcher directly below navbar */}
-        <LanguageSwitcher />
-
         {/* Hero + immediate workspace */}
-        <section className="mx-auto max-w-6xl px-4 pt-5 pb-12 sm:px-6 sm:pt-8 sm:pb-16 lg:px-8">
+        <section className="mx-auto max-w-6xl px-4 pt-8 pb-12 sm:px-6 sm:pt-12 sm:pb-16 lg:px-8">
           <div className="grid items-start gap-10 lg:grid-cols-[1.18fr_0.82fr] lg:gap-12">
             <div className="animate-rise min-w-0">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--ink-secondary)]">
