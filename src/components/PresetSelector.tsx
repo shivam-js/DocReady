@@ -66,6 +66,7 @@ export function PresetSelector({
         preset.shortName.toLowerCase().includes(q) ||
         preset.region.toLowerCase().includes(q) ||
         preset.officialLabel.toLowerCase().includes(q) ||
+        preset.keywords.some((kw) => kw.toLowerCase().includes(q)) ||
         loc?.name.toLowerCase().includes(q) ||
         loc?.shortName.toLowerCase().includes(q)
       );
@@ -161,27 +162,32 @@ export function PresetSelector({
               />
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {(['all', 'india-exam', 'india-job', 'india-id', 'global-visa'] as FilterKey[]).map(
-                (key) => {
-                  const active = filter === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setFilter(key)}
-                      className={[
-                        'rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
-                        active
-                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]',
-                      ].join(' ')}
-                    >
-                      {t.presets.categories[key]}
-                    </button>
-                  );
-                }
-              )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {(['all', 'india-exam', 'india-job', 'india-id', 'global-visa'] as FilterKey[]).map(
+                  (key) => {
+                    const active = filter === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setFilter(key)}
+                        className={[
+                          'rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                          active
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                            : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]',
+                        ].join(' ')}
+                      >
+                        {t.presets.categories[key]}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+              <span className="font-mono-spec text-[11px] text-[var(--ink-muted)]">
+                {filteredPresets.length}/{FORM_PRESETS.length}
+              </span>
             </div>
           </div>
         )}
