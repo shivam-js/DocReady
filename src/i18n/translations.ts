@@ -111,6 +111,43 @@ export interface Translations {
     presetNames: Record<string, { name: string; shortName: string }>;
     ruleNotes: Record<string, Partial<Record<DocKind, string>>>;
   };
+  fixer: {
+    stepLabel: string;
+    heading: string;
+    readyBadge: string;
+    checkLimitBadge: string;
+    toggles: {
+      trimBlackBars: string;
+      smartCrop: string;
+      balanceLighting: string;
+      cleanWhiteBg: string;
+      addNameDate: string;
+    };
+    signScannerComingNote: string;
+    candidateName: string;
+    namePlaceholder: string;
+    photoDate: string;
+    beforeLabel: string;
+    afterLabel: string;
+    processing: string;
+    outputSize: string;
+    outputPixels: string;
+    outputFormat: string;
+    qualityLabel: string;
+    appliedLabel: string;
+    appliedNames: {
+      blackBars: string;
+      faceCrop: string;
+      resized: string;
+      lighting: string;
+      whiteBg: string;
+      nameDate: string;
+    };
+    minSizeNote: string;
+    downloadBtn: (size: string, fmt: string) => string;
+    downloadedBtn: string;
+    errorGeneric: string;
+  };
   preview: {
     sampleLabel: string;
     before: string;
@@ -272,7 +309,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
       disclaimerPrefix:
         'Common published rule—always cross-check your exact notification PDF before final submission.',
-      disclaimerNext: 'Automatic fixing & download arrives in Feature #4.',
+      disclaimerNext: 'Adjust the fixes below and download your ready file.',
       missingRuleBefore: "doesn't normally publish a separate",
       missingRuleMiddle: 'spec. Switch to',
       missingRuleAfter: 'above if your notice asks for one, or change the document type above.',
@@ -320,6 +357,44 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         'australia-visa': { name: 'Australia Visa / Passport', shortName: 'Australia Visa' },
       },
       ruleNotes: {},
+    },
+    fixer: {
+      stepLabel: 'Step 3 · Fix & download',
+      heading: 'Auto-fix to exact limits',
+      readyBadge: 'Passes size & pixel limits',
+      checkLimitBadge: 'Check size limit',
+      toggles: {
+        trimBlackBars: 'Remove black borders',
+        smartCrop: 'Face-centered crop',
+        balanceLighting: 'Balance lighting',
+        cleanWhiteBg: 'White background',
+        addNameDate: 'Name & date strip',
+      },
+      signScannerComingNote:
+        'Full paper shadow & line cleanup scanner arrives in Feature #5.',
+      candidateName: 'Name on photo',
+      namePlaceholder: 'e.g. SHIVAM PRASAD',
+      photoDate: 'Date of photo',
+      beforeLabel: 'Original',
+      afterLabel: 'Fixed output',
+      processing: 'Fixing image on your device…',
+      outputSize: 'Final size',
+      outputPixels: 'Exact pixels',
+      outputFormat: 'Format',
+      qualityLabel: 'Sharpness',
+      appliedLabel: 'Applied:',
+      appliedNames: {
+        blackBars: 'Black bars trimmed',
+        faceCrop: 'Face centered',
+        resized: 'Fitted cleanly',
+        lighting: 'Lighting balanced',
+        whiteBg: 'White background',
+        nameDate: 'Name & date added',
+      },
+      minSizeNote: 'Padded safely to meet min KB',
+      downloadBtn: (size, fmt) => `Download ready ${fmt} (${size})`,
+      downloadedBtn: 'Downloaded! Check your Downloads folder',
+      errorGeneric: 'Could not fix this image. Please try again.',
     },
     preview: {
       sampleLabel: 'Sample preview',
@@ -512,7 +587,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       },
       disclaimerPrefix:
         'सामान्य प्रकाशित नियम — अंतिम सबमिशन से पहले अपने आधिकारिक नोटिस PDF से ज़रूर मिला लें।',
-      disclaimerNext: 'ऑटो-फ़िक्स और डाउनलोड फीचर #4 में आ रहा है।',
+      disclaimerNext: 'नीचे विकल्प चुनकर तुरंत अपनी तैयार फ़ाइल डाउनलोड करें।',
       missingRuleBefore: 'में आमतौर पर अलग से',
       missingRuleMiddle: 'का नियम नहीं दिया जाता। अगर आपके नोटिस में हो तो ऊपर',
       missingRuleAfter: 'चुनें, या ऊपर फ़ाइल का प्रकार बदलें।',
@@ -706,6 +781,44 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           photo: 'साफ़ हल्के बैकग्राउंड पर सिर और कंधों की स्पष्ट फ़ोटो।',
         },
       },
+    },
+    fixer: {
+      stepLabel: 'चरण 3 · ठीक करें व डाउनलोड करें',
+      heading: 'सही साइज़ और KB में बदलें',
+      readyBadge: 'साइज़ व पिक्सल सीमा में',
+      checkLimitBadge: 'साइज़ सीमा जाँचें',
+      toggles: {
+        trimBlackBars: 'काले किनारे हटाएँ',
+        smartCrop: 'चेहरे के अनुसार क्रॉप',
+        balanceLighting: 'रोशनी सुधारें',
+        cleanWhiteBg: 'सफ़ेद बैकग्राउंड',
+        addNameDate: 'नाम व तारीख़ पट्टी',
+      },
+      signScannerComingNote:
+        'कागज़ की छाया व लाइन हटाने वाला एडवांस स्कैनर फीचर #5 में आ रहा है।',
+      candidateName: 'फ़ोटो पर नाम',
+      namePlaceholder: 'जैसे: SHIVAM PRASAD',
+      photoDate: 'फ़ोटो की तारीख़',
+      beforeLabel: 'असली फ़ाइल',
+      afterLabel: 'तैयार फ़ाइल',
+      processing: 'आपके डिवाइस पर फ़ाइल तैयार हो रही है…',
+      outputSize: 'अंतिम साइज़',
+      outputPixels: 'सही पिक्सल',
+      outputFormat: 'फ़ॉर्मेट',
+      qualityLabel: 'क्वालिटी',
+      appliedLabel: 'किए गए बदलाव:',
+      appliedNames: {
+        blackBars: 'काले किनारे हटाए',
+        faceCrop: 'चेहरा बीच में किया',
+        resized: 'सही फ़िट किया',
+        lighting: 'रोशनी सुधारी',
+        whiteBg: 'सफ़ेद बैकग्राउंड',
+        nameDate: 'नाम व तारीख़ जोड़े',
+      },
+      minSizeNote: 'न्यूनतम KB पूरी करने के लिए सुरक्षित पैडिंग',
+      downloadBtn: (size, fmt) => `तैयार ${fmt} डाउनलोड करें (${size})`,
+      downloadedBtn: 'डाउनलोड हो गया! अपना Downloads फ़ोल्डर देखें',
+      errorGeneric: 'फ़ाइल ठीक नहीं हो सकी। कृपया दोबारा कोशिश करें।',
     },
     preview: {
       sampleLabel: 'नमूना पूर्वावलोकन',

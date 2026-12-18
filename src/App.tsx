@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BeforeAfterPreview } from './components/BeforeAfterPreview';
 import { DropZone } from './components/DropZone';
+import { FixerPanel } from './components/FixerPanel';
 import { Footer } from './components/Footer';
 import { HowItWorks } from './components/HowItWorks';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
@@ -34,6 +35,7 @@ export function App() {
   const { lang, t } = useLanguage();
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [loadedFile, setLoadedFile] = useState<LoadedFileInfo | null>(null);
+  const [loadedImageEl, setLoadedImageEl] = useState<HTMLImageElement | null>(null);
   const [isDetecting, setIsDetecting] = useState(false);
   const [detection, setDetection] = useState<DetectionResult | null>(null);
   const [selectedKind, setSelectedKind] = useState<DocKind | null>(null);
@@ -43,6 +45,14 @@ export function App() {
   const requestIdRef = useRef(0);
 
   const activeKind: DocKind = selectedKind ?? detection?.detectedKind ?? 'photo';
+  const activePreset =
+    selectedPresetId === 'custom'
+      ? null
+      : FORM_PRESETS.find((p) => p.id === selectedPresetId) ?? FORM_PRESETS[0];
+  const activeRule: DocRuleSpec | null =
+    selectedPresetId === 'custom'
+      ? customRules[activeKind]
+      : activePreset?.rules[activeKind] ?? null;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -74,6 +84,7 @@ export function App() {
       if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
       return info;
     });
+    setLoadedImageEl(img);
     setIsDetecting(true);
     setDetection(null);
     setSelectedKind(null);
@@ -113,6 +124,7 @@ export function App() {
       if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
       return null;
     });
+    setLoadedImageEl(null);
     setIsDetecting(false);
     setDetection(null);
     setSelectedKind(null);
@@ -179,6 +191,17 @@ export function App() {
                     customRule={customRules[activeKind]}
                     onSelectPreset={setSelectedPresetId}
                     onUpdateCustomRule={handleUpdateCustomRule}
+                  />
+                )}
+
+                {loadedFile && loadedImageEl && !isDetecting && activeRule && (
+                  <FixerPanel
+                    imageEl={loadedImageEl}
+                    loadedFile={loadedFile}
+                    activeKind={activeKind}
+                    presetId={selectedPresetId}
+                    activeRule={activeRule}
+                    detection={detection}
                   />
                 )}
               </div>
