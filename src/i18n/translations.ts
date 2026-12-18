@@ -205,6 +205,41 @@ export interface Translations {
     extractedBadge: string;
     applyBtn: string;
   };
+  formPack: {
+    title: string;
+    clearAll: string;
+    addBtn: string;
+    addedBtn: string;
+    a4Btn: string;
+    buildingA4: string;
+    includeA4: string;
+    zipping: string;
+    downloaded: string;
+    downloadZip: (count: number) => string;
+  };
+  bestSelfie: {
+    triggerBtn: string;
+    heading: string;
+    pickAgain: string;
+    closeLabel: string;
+    ranking: string;
+    minTwoError: string;
+    rankError: string;
+    useBest: string;
+    useThis: string;
+    tags: {
+      oneFace: string;
+      multiFace: string;
+      noFace: string;
+      sharp: string;
+      blurry: string;
+      straight: string;
+      tilted: string;
+      goodLight: string;
+      glare: string;
+      dim: string;
+    };
+  };
   preview: {
     sampleLabel: string;
     before: string;
@@ -550,6 +585,41 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       extractError: 'Could not read the notice. Check your API key and try again.',
       extractedBadge: 'Extracted · Verify quoted proof',
       applyBtn: 'Apply these rules to Step 3',
+    },
+    formPack: {
+      title: 'Full Form Pack',
+      clearAll: 'Clear pack',
+      addBtn: 'Add to Form Pack ZIP',
+      addedBtn: 'Added to Form Pack',
+      a4Btn: 'A4 Sheet (8 photos)',
+      buildingA4: 'Creating A4 sheet…',
+      includeA4: 'Include printable A4 sheet (8 passport photos) in ZIP',
+      zipping: 'Building ZIP pack…',
+      downloaded: 'ZIP pack downloaded!',
+      downloadZip: (count) => `Download ZIP Pack (${count} files)`,
+    },
+    bestSelfie: {
+      triggerBtn: 'Compare 2–5 selfies & pick the best',
+      heading: 'Best selfie ranking',
+      pickAgain: 'Pick new photos',
+      closeLabel: 'Close selfie picker',
+      ranking: 'Checking faces, sharpness & tilt privately…',
+      minTwoError: 'Choose at least 2 photos to compare.',
+      rankError: 'Could not compare those photos. Please try again.',
+      useBest: 'Use best photo',
+      useThis: 'Use this one',
+      tags: {
+        oneFace: '1 face',
+        multiFace: 'Multi-face',
+        noFace: 'No face',
+        sharp: 'Sharp',
+        blurry: 'Blurry',
+        straight: 'Straight',
+        tilted: 'Tilted',
+        goodLight: 'Good light',
+        glare: 'Glare',
+        dim: 'Dim',
+      },
     },
     preview: {
       sampleLabel: 'Sample preview',
@@ -1072,6 +1142,41 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       extractError: 'नोटिस नहीं पढ़ा जा सका। अपनी API Key जाँचकर दोबारा कोशिश करें।',
       extractedBadge: 'प्राप्त नियम · असली वाक्य मिलाकर जाँचें',
       applyBtn: 'ये नियम चरण 3 में लागू करें',
+    },
+    formPack: {
+      title: 'पूरा फॉर्म पैक',
+      clearAll: 'पैक साफ़ करें',
+      addBtn: 'फॉर्म पैक ZIP में जोड़ें',
+      addedBtn: 'फॉर्म पैक में जोड़ा गया',
+      a4Btn: 'A4 प्रिंट शीट (8 फ़ोटो)',
+      buildingA4: 'A4 शीट बन रही है…',
+      includeA4: 'ZIP में प्रिंट करने योग्य A4 शीट (8 फ़ोटो) शामिल करें',
+      zipping: 'ZIP पैक बन रहा है…',
+      downloaded: 'ZIP पैक डाउनलोड हो गया!',
+      downloadZip: (count) => `ZIP पैक डाउनलोड करें (${count} फ़ाइलें)`,
+    },
+    bestSelfie: {
+      triggerBtn: '2–5 फ़ोटो में सबसे अच्छी चुनें',
+      heading: 'सबसे अच्छी फ़ोटो रैंकिंग',
+      pickAgain: 'नई फ़ोटो चुनें',
+      closeLabel: 'बंद करें',
+      ranking: 'चेहरा, साफ़ फ़ोकस और रोशनी की जाँच हो रही है…',
+      minTwoError: 'तुलना के लिए कम से कम 2 फ़ोटो चुनें।',
+      rankError: 'फ़ोटो की तुलना नहीं हो सकी। कृपया दोबारा कोशिश करें।',
+      useBest: 'सबसे अच्छी चुनें',
+      useThis: 'यह चुनें',
+      tags: {
+        oneFace: '1 चेहरा',
+        multiFace: 'कई चेहरे',
+        noFace: 'चेहरा नहीं',
+        sharp: 'साफ़',
+        blurry: 'धुंधली',
+        straight: 'सीधा सिर',
+        tilted: 'टेढ़ा सिर',
+        goodLight: 'अच्छी रोशनी',
+        glare: 'चमक',
+        dim: 'कम रोशनी',
+      },
     },
     preview: {
       sampleLabel: 'नमूना पूर्वावलोकन',

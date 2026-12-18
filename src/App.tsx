@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BeforeAfterPreview } from './components/BeforeAfterPreview';
+import { BestSelfiePicker } from './components/BestSelfiePicker';
 import { DropZone } from './components/DropZone';
 import { FixerPanel } from './components/FixerPanel';
 import { Footer } from './components/Footer';
+import { FormPackTray } from './components/FormPackTray';
 import { HowItWorks } from './components/HowItWorks';
 import { LanguageSwitcher } from './components/LanguageSwitcher';
 import { Navbar } from './components/Navbar';
@@ -16,6 +18,7 @@ import {
 } from './data/presets';
 import { useLanguage } from './i18n/LanguageContext';
 import { classifyDocumentImage } from './lib/documentClassifier';
+import type { FormPackItem } from './lib/formPack';
 import type { NoticeExtractionResult } from './lib/noticeExtractor';
 import type {
   DetectionResult,
@@ -43,6 +46,7 @@ export function App() {
   const [isManualOverride, setIsManualOverride] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState<string>(FORM_PRESETS[0].id);
   const [customRules, setCustomRules] = useState<Record<DocKind, DocRuleSpec>>(DEFAULT_CUSTOM_RULES);
+  const [formPack, setFormPack] = useState<FormPackItem[]>([]);
   const requestIdRef = useRef(0);
 
   const activeKind: DocKind = selectedKind ?? detection?.detectedKind ?? 'photo';
@@ -156,6 +160,29 @@ export function App() {
     setIsManualOverride(false);
   };
 
+  const handleAddToPack = (item: FormPackItem) => {
+    setFormPack((prev) => {
+      const existing = prev.find((p) => p.kind === item.kind);
+      if (existing?.url) URL.revokeObjectURL(existing.url);
+      return [...prev.filter((p) => p.kind !== item.kind), item];
+    });
+  };
+
+  const handleRemovePackItem = (kind: DocKind) => {
+    setFormPack((prev) => {
+      const target = prev.find((p) => p.kind === kind);
+      if (target?.url) URL.revokeObjectURL(target.url);
+      return prev.filter((p) => p.kind !== kind);
+    });
+  };
+
+  const handleClearPack = () => {
+    setFormPack((prev) => {
+      for (const item of prev) URL.revokeObjectURL(item.url);
+      return [];
+    });
+  };
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
@@ -208,6 +235,8 @@ export function App() {
                   onClearFile={handleClearFile}
                 />
 
+                {!loadedFile && <BestSelfiePicker onPickWinner={handleFileLoaded} />}
+
                 {loadedFile && !isDetecting && (
                   <PresetSelector
                     loadedFile={loadedFile}
@@ -226,10 +255,22 @@ export function App() {
                     loadedFile={loadedFile}
                     activeKind={activeKind}
                     presetId={selectedPresetId}
+                    presetName={
+                      activePreset
+                        ? t.presets.presetNames[activePreset.id]?.shortName ?? activePreset.shortName
+                        : t.presets.customTargetHeading
+                    }
                     activeRule={activeRule}
                     detection={detection}
+                    onAddToPack={handleAddToPack}
                   />
                 )}
+
+                <FormPackTray
+                  items={formPack}
+                  onRemoveItem={handleRemovePackItem}
+                  onClearPack={handleClearPack}
+                />
               </div>
 
               <div className="animate-rise-delay-2 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--ink-secondary)]">

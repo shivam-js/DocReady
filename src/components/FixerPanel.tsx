@@ -4,16 +4,20 @@ import {
   Check,
   CheckCircle2,
   Download,
+  FolderPlus,
   Loader2,
+  Printer,
 } from 'lucide-react';
 import type { DocRuleSpec } from '../data/presets';
 import { useLanguage } from '../i18n/LanguageContext';
+import type { FormPackItem } from '../lib/formPack';
 import {
   fixDocumentImage,
   type FixOptions,
   type FixedOutput,
   type InkColorMode,
 } from '../lib/imageFixer';
+import { generatePrintableA4Sheet } from '../lib/printableSheet';
 import { runQualityChecks, type QualityReport } from '../lib/qualityChecker';
 import { QualityScorecard } from './QualityScorecard';
 import type { DetectionResult, DocKind, LoadedFileInfo } from '../types/document';
@@ -23,8 +27,10 @@ interface FixerPanelProps {
   loadedFile: LoadedFileInfo;
   activeKind: DocKind;
   presetId: string;
+  presetName: string;
   activeRule: DocRuleSpec;
   detection: DetectionResult | null;
+  onAddToPack: (item: FormPackItem) => void;
 }
 
 function getTodayIso(): string {
@@ -46,8 +52,10 @@ export function FixerPanel({
   loadedFile,
   activeKind,
   presetId,
+  presetName,
   activeRule,
   detection,
+  onAddToPack,
 }: FixerPanelProps) {
   const { t } = useLanguage();
   const [options, setOptions] = useState<FixOptions>({
@@ -68,12 +76,15 @@ export function FixerPanel({
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState(false);
+  const [addedToPack, setAddedToPack] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setIsProcessing(true);
     setError(null);
     setDownloaded(false);
+    setAddedToPack(false);
 
     const timer = window.setTimeout(async () => {
       try {
@@ -129,6 +140,42 @@ export function FixerPanel({
     link.click();
     document.body.removeChild(link);
     setDownloaded(true);
+  };
+
+  const handleAddPack = () => {
+    if (!output) return;
+    const ext = output.format === 'PNG' ? 'png' : 'jpg';
+    const kb = Math.round(output.sizeBytes / 1024);
+    const filename = `docready_${presetId}_${activeKind}_${kb}kb.${ext}`;
+    const packUrl = URL.createObjectURL(output.blob);
+    onAddToPack({
+      kind: activeKind,
+      blob: output.blob,
+      url: packUrl,
+      filename,
+      width: output.width,
+      height: output.height,
+      sizeBytes: output.sizeBytes,
+      presetName,
+    });
+    setAddedToPack(true);
+  };
+
+  const handlePrintA4 = async () => {
+    if (!output) return;
+    setIsPrinting(true);
+    try {
+      const sheet = await generatePrintableA4Sheet(output.url, 8);
+      const link = document.createElement('a');
+      link.href = sheet.url;
+      link.download = `docready_a4_8photos_${presetId}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(sheet.url), 3000);
+    } finally {
+      setIsPrinting(false);
+    }
   };
 
   const toggle = (
@@ -473,6 +520,59 @@ export function FixerPanel({
             </>
           )}
         </button>
+
+        {/* Feature #8 secondary actions: Form Pack ZIP + A4 Printable Sheet */}
+        <div
+          className={[
+            'grid gap-2',
+            isPhoto ? 'sm:grid-cols-2' : 'grid-cols-1',
+          ].join(' ')}
+        >
+          <button
+            type="button"
+            disabled={!output || isProcessing}
+            onClick={handleAddPack}
+            className={[
+              'inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50',
+              addedToPack
+                ? 'border-[var(--pass-border)] bg-[var(--pass-soft)] text-[var(--pass)]'
+                : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]',
+            ].join(' ')}
+          >
+            {addedToPack ? (
+              <>
+                <Check className="h-3.5 w-3.5 stroke-[2.6]" />
+                {t.formPack.addedBtn}
+              </>
+            ) : (
+              <>
+                <FolderPlus className="h-3.5 w-3.5 text-[var(--accent)]" />
+                {t.formPack.addBtn}
+              </>
+            )}
+          </button>
+
+          {isPhoto && (
+            <button
+              type="button"
+              disabled={!output || isProcessing || isPrinting}
+              onClick={handlePrintA4}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] cursor-pointer disabled:opacity-50"
+            >
+              {isPrinting ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
+                  {t.formPack.buildingA4}
+                </>
+              ) : (
+                <>
+                  <Printer className="h-3.5 w-3.5 text-[var(--accent)]" />
+                  {t.formPack.a4Btn}
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );
