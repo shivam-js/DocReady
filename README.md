@@ -15,6 +15,14 @@ DocReady helps students, job applicants, and travelers prepare exam photos, sign
 7. **Official Notice PDF Rule Extractor** — Powered by `@google/genai` (`gemini-3.5-flash-lite` Interactions API, `store: false`). Upload any official vacancy PDF or paste notice text to extract exact limits with verbatim quoted proof. Bring your own key in-browser or set `VITE_GEMINI_API_KEY` in `.env.local`.
 8. **Full Form Pack ZIP, A4 Printable Sheet & Best-of-5 Selfie Picker** — Compare 2–5 selfies locally, bundle fixed Photo + Signature + Thumb files into one neat ZIP, and export a 300 DPI A4 sheet with 8 tiled passport photos and dashed cut guides.
 
+## Deploy on Vercel
+
+1. Import this repository at **https://vercel.com/new** (Vite is auto-detected).
+2. *(Optional, enables Feature #7 for every visitor without an API key prompt)* Go to **Settings → Environment Variables** and add:
+   - `GEMINI_API_KEY` = your key from https://aistudio.google.com/apikey
+   - **Do not** prefix it with `VITE_` in Vercel so it stays hidden on the server (`api/extract-notice.ts`).
+3. Click **Deploy**.
+
 ## Run Locally
 
 ```bash
@@ -22,7 +30,7 @@ npm install
 npm run dev
 ```
 
-*(Optional for Feature #7)* Copy `.env.example` to `.env.local` and set `VITE_GEMINI_API_KEY`.
+*(Optional for Feature #7 locally)* Copy `.env.example` to `.env.local` and set `VITE_GEMINI_API_KEY`, or paste your key directly in the `Read Notice PDF` box.
 
 ## Privacy
 

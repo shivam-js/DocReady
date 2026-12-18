@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -7,11 +7,13 @@ import {
   KeyRound,
   Loader2,
   Quote,
+  ShieldCheck,
   Upload,
   X,
 } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
+  checkServerExtractorAvailable,
   extractRulesFromNotice,
   getSavedGeminiKey,
   hasEnvGeminiKey,
@@ -36,12 +38,23 @@ export function NoticeExtractor({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const envKeyConfigured = hasEnvGeminiKey();
+  const [serverReady, setServerReady] = useState<boolean | null>(null);
   const [apiKey, setApiKey] = useState<string>(() => getSavedGeminiKey());
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [noticeText, setNoticeText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<NoticeExtractionResult | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    checkServerExtractorAvailable().then((available) => {
+      if (active) setServerReady(available);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handlePdfPick = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -59,13 +72,14 @@ export function NoticeExtractor({
     setError(null);
     setResult(null);
 
-    if (!envKeyConfigured && apiKey.trim()) {
+    if (!serverReady && !envKeyConfigured && apiKey.trim()) {
       saveUserGeminiKey(apiKey.trim());
     }
 
     setIsLoading(true);
     try {
       const extracted = await extractRulesFromNotice({
+        useServerEndpoint: Boolean(serverReady),
         apiKey,
         pdfFile,
         noticeText,
@@ -111,8 +125,13 @@ export function NoticeExtractor({
         </button>
       </div>
 
-      {/* Real API Key input (only shown if VITE_GEMINI_API_KEY is not set in .env.local) */}
-      {!envKeyConfigured && (
+      {/* If Vercel serverless endpoint is active, no key input is needed! */}
+      {serverReady === true ? (
+        <div className="flex items-center gap-2 rounded-lg border border-[var(--pass-border)] bg-[var(--pass-soft)] px-2.5 py-2 text-[11px] font-medium text-[var(--pass)]">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+          <span>{t.notice.serverReadyBadge}</span>
+        </div>
+      ) : serverReady === false && !envKeyConfigured ? (
         <div className="space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-1">
             <label
@@ -143,7 +162,7 @@ export function NoticeExtractor({
           />
           <p className="text-[10px] text-[var(--ink-muted)]">{t.notice.apiKeyPrivacy}</p>
         </div>
-      )}
+      ) : null}
 
       {/* PDF picker + optional pasted text */}
       <div className="space-y-2.5">

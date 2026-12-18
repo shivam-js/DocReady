@@ -193,6 +193,7 @@ export interface Translations {
     apiKeyLabel: string;
     getKeyLink: string;
     apiKeyPrivacy: string;
+    serverReadyBadge: string;
     uploadPdfBtn: string;
     changePdfBtn: string;
     removePdf: string;
@@ -573,6 +574,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       apiKeyLabel: 'Gemini API key',
       getKeyLink: 'Get free key',
       apiKeyPrivacy: 'Stored only inside your browser — never sent to DocReady servers.',
+      serverReadyBadge: 'Ready to read notices directly — no API key required.',
       uploadPdfBtn: 'Upload notice PDF',
       changePdfBtn: 'Change PDF',
       removePdf: 'Remove PDF',
@@ -1130,6 +1132,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       apiKeyLabel: 'Gemini API कुंजी (Key)',
       getKeyLink: 'मुफ़्त Key लें',
       apiKeyPrivacy: 'सिर्फ़ आपके ब्राउज़र में सुरक्षित रहती है — किसी अन्य सर्वर पर नहीं जाती।',
+      serverReadyBadge: 'सीधे नोटिस पढ़ने के लिए तैयार — किसी API Key की ज़रूरत नहीं।',
       uploadPdfBtn: 'नोटिस PDF चुनें',
       changePdfBtn: 'PDF बदलें',
       removePdf: 'PDF हटाएँ',

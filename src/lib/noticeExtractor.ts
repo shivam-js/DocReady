@@ -195,18 +195,60 @@ function normalizeRule(raw: RawRule | null | undefined, kind: DocKind): Extracte
   };
 }
 
+export async function checkServerExtractorAvailable(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/extract-notice', { method: 'GET' });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { configured?: boolean };
+    return data.configured === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function extractRulesFromNotice(params: {
-  apiKey: string;
+  useServerEndpoint?: boolean;
+  apiKey?: string;
   pdfFile?: File | null;
   noticeText?: string;
 }): Promise<NoticeExtractionResult> {
-  const cleanKey = params.apiKey.trim();
-  if (!cleanKey) {
-    throw new Error('Please enter your Gemini API key first.');
-  }
-
   if (!params.pdfFile && !params.noticeText?.trim()) {
     throw new Error('Please upload a PDF notice or paste the notice text.');
+  }
+
+  // Option B (recommended on Vercel): call our own serverless endpoint so the key stays private.
+  if (params.useServerEndpoint) {
+    if (params.pdfFile && params.pdfFile.size > 3 * 1024 * 1024) {
+      throw new Error(
+        'PDF is over 3 MB. Copy and paste only the photo/signature section text below for instant reading.'
+      );
+    }
+
+    const pdfBase64 = params.pdfFile ? await fileToBase64(params.pdfFile) : '';
+    const res = await fetch('/api/extract-notice', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pdfBase64,
+        noticeText: params.noticeText?.trim() ?? '',
+      }),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as NoticeExtractionResult & {
+      error?: string;
+    };
+
+    if (!res.ok) {
+      throw new Error(data.error || 'Could not read the notice on the server. Please try again.');
+    }
+
+    return data;
+  }
+
+  // Option A fallback (local dev or BYO key in browser).
+  const cleanKey = params.apiKey?.trim() ?? '';
+  if (!cleanKey) {
+    throw new Error('Please enter your Gemini API key first.');
   }
 
   if (params.pdfFile && params.pdfFile.size > 18 * 1024 * 1024) {
