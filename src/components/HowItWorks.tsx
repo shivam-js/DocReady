@@ -1,21 +1,7 @@
+import { useLanguage } from '../i18n/LanguageContext';
+
 export function HowItWorks() {
-  const steps = [
-    {
-      num: '01',
-      title: 'Drop anything',
-      desc: 'Add a selfie, signature photo, or thumb impression straight from your phone or laptop.',
-    },
-    {
-      num: '02',
-      title: 'Pick your form',
-      desc: 'Choose an exam, job, or visa preset—or enter custom pixel and KB limits in seconds.',
-    },
-    {
-      num: '03',
-      title: 'Check & download',
-      desc: 'Verify quality before submitting and save a crisp file that matches the limit every time.',
-    },
-  ];
+  const { t } = useLanguage();
 
   return (
     <section
@@ -25,19 +11,19 @@ export function HowItWorks() {
       <div className="mb-8 flex flex-col justify-between gap-2 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold tracking-[0.1em] uppercase text-[var(--accent)]">
-            How it works
+            {t.howItWorks.eyebrow}
           </p>
           <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-[var(--ink)] sm:text-3xl">
-            Three steps. No confusing settings.
+            {t.howItWorks.heading}
           </h2>
         </div>
         <p className="max-w-sm text-sm text-[var(--ink-secondary)]">
-          Built for the last 10 minutes before a form deadline.
+          {t.howItWorks.subtitle}
         </p>
       </div>
 
       <div className="grid gap-5 md:grid-cols-3">
-        {steps.map((step) => (
+        {t.howItWorks.steps.map((step) => (
           <div
             key={step.num}
             className="card-studio flex flex-col justify-between rounded-2xl p-6"

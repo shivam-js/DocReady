@@ -4,6 +4,7 @@ import { BeforeAfterPreview } from './components/BeforeAfterPreview';
 import { DropZone } from './components/DropZone';
 import { Footer } from './components/Footer';
 import { HowItWorks } from './components/HowItWorks';
+import { LanguageSwitcher } from './components/LanguageSwitcher';
 import { Navbar } from './components/Navbar';
 import { PresetSelector } from './components/PresetSelector';
 import { SupportedStrip } from './components/SupportedStrip';
@@ -12,6 +13,7 @@ import {
   FORM_PRESETS,
   type DocRuleSpec,
 } from './data/presets';
+import { useLanguage } from './i18n/LanguageContext';
 import { classifyDocumentImage } from './lib/documentClassifier';
 import type {
   DetectionResult,
@@ -29,6 +31,7 @@ function getInitialTheme(): Theme {
 }
 
 export function App() {
+  const { lang, t } = useLanguage();
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [loadedFile, setLoadedFile] = useState<LoadedFileInfo | null>(null);
   const [isDetecting, setIsDetecting] = useState(false);
@@ -83,7 +86,6 @@ export function App() {
     setSelectedKind(result.detectedKind);
     setIsDetecting(false);
 
-    // If current preset lacks a rule for the newly detected type (e.g. thumbprint), jump to a smart match.
     setSelectedPresetId((prevId) => {
       if (prevId === 'custom') return prevId;
       const current = FORM_PRESETS.find((p) => p.id === prevId);
@@ -126,28 +128,35 @@ export function App() {
       <Navbar theme={theme} onToggleTheme={toggleTheme} />
 
       <main className="flex-1">
+        {/* Top-right language switcher directly below navbar */}
+        <LanguageSwitcher />
+
         {/* Hero + immediate workspace */}
-        <section className="mx-auto max-w-6xl px-4 pt-10 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:px-8">
+        <section className="mx-auto max-w-6xl px-4 pt-5 pb-12 sm:px-6 sm:pt-8 sm:pb-16 lg:px-8">
           <div className="grid items-start gap-10 lg:grid-cols-[1.18fr_0.82fr] lg:gap-12">
-            {/* Left column: clear headline + live DropZone + Step 2 Presets */}
             <div className="animate-rise min-w-0">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--ink-secondary)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--pass)]" aria-hidden="true" />
-                Free · No sign-up · Exact KB & pixel control
+                {t.hero.badge}
               </div>
 
-              <h1 className="text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] text-[var(--ink)] sm:text-5xl lg:text-[56px]">
-                Upload once.
+              <h1 className="text-4xl font-extrabold leading-[1.08] tracking-[-0.035em] text-[var(--ink)] sm:text-5xl lg:text-[54px]">
+                {t.hero.titleLine1}
                 <br />
-                Pass every{' '}
-                <span className="font-serif-editorial text-[1.08em] font-normal italic text-[var(--accent)]">
-                  form check.
+                {t.hero.titleLine2Prefix}{' '}
+                <span
+                  className={
+                    lang === 'en'
+                      ? 'font-serif-editorial text-[1.08em] font-normal italic text-[var(--accent)]'
+                      : 'text-[var(--accent)]'
+                  }
+                >
+                  {t.hero.titleLine2Accent}
                 </span>
               </h1>
 
               <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--ink-secondary)] sm:text-[17px]">
-                Fix exam photos, job signatures, and thumb impressions to the exact size,
-                background, and KB limit—privately right inside your browser.
+                {t.hero.subtitle}
               </p>
 
               <div className="animate-rise-delay-1 mt-7">
@@ -174,20 +183,16 @@ export function App() {
                 )}
               </div>
 
-              {/* Tiny honest checklist strip */}
               <div className="animate-rise-delay-2 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--ink-secondary)]">
-                {['Auto-detects Photo / Sign / Thumb', 'No watermarks', 'Works on phone & laptop'].map(
-                  (item) => (
-                    <span key={item} className="inline-flex items-center gap-1.5">
-                      <Check className="h-3.5 w-3.5 stroke-[2.6] text-[var(--pass)]" />
-                      {item}
-                    </span>
-                  )
-                )}
+                {t.hero.checks.map((item) => (
+                  <span key={item} className="inline-flex items-center gap-1.5">
+                    <Check className="h-3.5 w-3.5 stroke-[2.6] text-[var(--pass)]" />
+                    {item}
+                  </span>
+                ))}
               </div>
             </div>
 
-            {/* Right column: eye-catching interactive Before / After slider */}
             <div className="animate-rise-delay-1 lg:sticky lg:top-24">
               <BeforeAfterPreview />
             </div>

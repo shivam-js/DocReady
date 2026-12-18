@@ -8,12 +8,12 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import {
-  CATEGORY_LABELS,
   FORM_PRESETS,
   type DocRuleSpec,
   type FormPreset,
   type PresetCategory,
 } from '../data/presets';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { DocKind, LoadedFileInfo } from '../types/document';
 
 interface PresetSelectorProps {
@@ -47,6 +47,7 @@ export function PresetSelector({
   onSelectPreset,
   onUpdateCustomRule,
 }: PresetSelectorProps) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterKey>('all');
 
@@ -59,14 +60,17 @@ export function PresetSelector({
         return false;
       }
       if (!q) return true;
+      const loc = t.presets.presetNames[preset.id];
       return (
         preset.name.toLowerCase().includes(q) ||
         preset.shortName.toLowerCase().includes(q) ||
         preset.region.toLowerCase().includes(q) ||
-        preset.officialLabel.toLowerCase().includes(q)
+        preset.officialLabel.toLowerCase().includes(q) ||
+        loc?.name.toLowerCase().includes(q) ||
+        loc?.shortName.toLowerCase().includes(q)
       );
     });
-  }, [query, filter]);
+  }, [query, filter, t.presets.presetNames]);
 
   const activePreset: FormPreset | null = isCustom
     ? null
@@ -76,15 +80,14 @@ export function PresetSelector({
     ? customRule
     : activePreset?.rules[activeKind] ?? null;
 
-  // Real checks comparing the user's actual loaded image against the selected form rule!
   const actualKB = loadedFile.sizeBytes / 1024;
   const kbOk = activeRule ? actualKB >= activeRule.minKB && actualKB <= activeRule.maxKB : false;
   const kbStatus = activeRule
     ? actualKB < activeRule.minKB
-      ? `Too small (min ${formatKBShort(activeRule.minKB)})`
+      ? t.presets.compare.tooSmall(formatKBShort(activeRule.minKB))
       : actualKB > activeRule.maxKB
-        ? `Too large (max ${formatKBShort(activeRule.maxKB)})`
-        : 'Inside limit'
+        ? t.presets.compare.tooLarge(formatKBShort(activeRule.maxKB))
+        : t.presets.compare.insideLimit
     : '';
 
   const exactPixels = activeRule
@@ -102,26 +105,27 @@ export function PresetSelector({
         : 'JPG';
   const formatOk = activeRule ? actualFormat === activeRule.format : false;
 
-  const kindLabel =
-    activeKind === 'photo'
-      ? 'photo'
-      : activeKind === 'signature'
-        ? 'signature'
-        : 'thumb impression';
+  const kindLabel = t.presets.kindWords[activeKind];
+  const localizedActiveName = activePreset
+    ? t.presets.presetNames[activePreset.id]?.name ?? activePreset.name
+    : t.presets.customTargetHeading;
+  const localizedNote = activePreset && activeRule
+    ? t.presets.ruleNotes[activePreset.id]?.[activeKind] ?? activeRule.note
+    : activeRule?.note ?? '';
 
   return (
     <section
-      aria-label="Choose your form preset"
+      aria-label={t.presets.heading}
       className="card-studio mt-5 overflow-hidden rounded-2xl animate-rise"
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 sm:px-5">
         <div>
           <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--accent)]">
-            Step 2 · Form rules
+            {t.presets.stepLabel}
           </p>
           <h2 className="text-sm font-bold text-[var(--ink)] sm:text-base">
-            Pick your exam, job, or visa
+            {t.presets.heading}
           </h2>
         </div>
 
@@ -139,12 +143,11 @@ export function PresetSelector({
           ].join(' ')}
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          Custom size
+          {t.presets.customBtn}
         </button>
       </div>
 
       <div className="space-y-4 p-4 sm:p-5">
-        {/* Search + category filter pills */}
         {filter !== 'custom' && (
           <div className="space-y-2.5">
             <div className="relative">
@@ -153,7 +156,7 @@ export function PresetSelector({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search SSC, UPSC, NEET, IBPS, US Visa…"
+                placeholder={t.presets.searchPlaceholder}
                 className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] pr-3 pl-9 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
@@ -174,7 +177,7 @@ export function PresetSelector({
                           : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]',
                       ].join(' ')}
                     >
-                      {CATEGORY_LABELS[key]}
+                      {t.presets.categories[key]}
                     </button>
                   );
                 }
@@ -183,17 +186,18 @@ export function PresetSelector({
           </div>
         )}
 
-        {/* Preset grid */}
         {filter !== 'custom' && (
           <div className="grid max-h-56 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
             {filteredPresets.length === 0 ? (
               <p className="col-span-full rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--ink-muted)]">
-                No matching preset. Click <strong>Custom size</strong> above to enter your exact limits.
+                {t.presets.emptySearch}
               </p>
             ) : (
               filteredPresets.map((preset) => {
                 const rule = preset.rules[activeKind];
                 const selected = !isCustom && activePreset?.id === preset.id;
+                const displayShort = t.presets.presetNames[preset.id]?.shortName ?? preset.shortName;
+                const displayRegion = t.presets.regions[preset.region] ?? preset.region;
                 return (
                   <button
                     key={preset.id}
@@ -208,10 +212,10 @@ export function PresetSelector({
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <span className="truncate text-xs font-bold text-[var(--ink)]">
-                        {preset.shortName}
+                        {displayShort}
                       </span>
                       <span className="shrink-0 rounded bg-[var(--bg)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-muted)]">
-                        {preset.region}
+                        {displayRegion}
                       </span>
                     </div>
                     {rule ? (
@@ -220,7 +224,7 @@ export function PresetSelector({
                       </span>
                     ) : (
                       <span className="text-[11px] text-[var(--ink-muted)]">
-                        No {kindLabel} rule listed
+                        {t.presets.noRuleListed(kindLabel)}
                       </span>
                     )}
                   </button>
@@ -230,12 +234,11 @@ export function PresetSelector({
           </div>
         )}
 
-        {/* Custom rule editor */}
         {isCustom && (
           <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]/70 p-3.5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold text-[var(--ink)]">
-                Custom {kindLabel} limits
+                {t.presets.customTitle(kindLabel)}
               </p>
               <button
                 type="button"
@@ -245,13 +248,13 @@ export function PresetSelector({
                 }}
                 className="text-[11px] font-semibold text-[var(--accent)] hover:underline cursor-pointer"
               >
-                Back to presets
+                {t.presets.backToPresets}
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
               <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
-                Width (px)
+                {t.presets.widthPx}
                 <input
                   type="number"
                   min={20}
@@ -268,7 +271,7 @@ export function PresetSelector({
               </label>
 
               <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
-                Height (px)
+                {t.presets.heightPx}
                 <input
                   type="number"
                   min={20}
@@ -285,7 +288,7 @@ export function PresetSelector({
               </label>
 
               <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
-                Min KB
+                {t.presets.minKB}
                 <input
                   type="number"
                   min={1}
@@ -302,7 +305,7 @@ export function PresetSelector({
               </label>
 
               <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
-                Max KB
+                {t.presets.maxKB}
                 <input
                   type="number"
                   min={1}
@@ -319,7 +322,7 @@ export function PresetSelector({
               </label>
 
               <label className="col-span-2 flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)] sm:col-span-1">
-                Format
+                {t.presets.format}
                 <select
                   value={customRule.format}
                   onChange={(e) =>
@@ -338,17 +341,12 @@ export function PresetSelector({
           </div>
         )}
 
-        {/* Active rule summary + LIVE comparison against actual uploaded file */}
         {activeRule ? (
           <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/80 p-3.5 sm:p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-bold text-[var(--ink)]">
-                  {isCustom ? 'Your custom target' : activePreset?.name}
-                </p>
-                <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
-                  {activeRule.note}
-                </p>
+                <p className="text-xs font-bold text-[var(--ink)]">{localizedActiveName}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">{localizedNote}</p>
               </div>
               {activePreset && (
                 <a
@@ -363,41 +361,50 @@ export function PresetSelector({
               )}
             </div>
 
-            {/* Real comparison rows */}
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               <CompareCell
-                label="File size"
+                label={t.presets.compare.fileSize}
+                yoursLabel={t.presets.compare.yours}
                 target={`${formatKBShort(activeRule.minKB)}–${formatKBShort(activeRule.maxKB)}`}
                 actual={`${actualKB.toFixed(actualKB >= 100 ? 0 : 1)} KB`}
                 ok={kbOk}
                 note={kbStatus}
               />
               <CompareCell
-                label="Dimensions"
+                label={t.presets.compare.dimensions}
+                yoursLabel={t.presets.compare.yours}
                 target={`${activeRule.widthPx}×${activeRule.heightPx} px`}
                 actual={`${loadedFile.width}×${loadedFile.height} px`}
                 ok={exactPixels || ratioOk}
                 note={
                   exactPixels
-                    ? 'Exact match'
+                    ? t.presets.compare.exactMatch
                     : ratioOk
-                      ? 'Ratio ok · resize'
-                      : 'Needs crop & resize'
+                      ? t.presets.compare.ratioOk
+                      : t.presets.compare.needsCrop
                 }
               />
               <CompareCell
-                label="Format"
+                label={t.presets.compare.formatLabel}
+                yoursLabel={t.presets.compare.yours}
                 target={activeRule.format}
                 actual={actualFormat}
                 ok={formatOk}
-                note={formatOk ? 'Matches' : `Convert to ${activeRule.format}`}
+                note={
+                  formatOk
+                    ? t.presets.compare.matches
+                    : t.presets.compare.convertTo(activeRule.format)
+                }
               />
             </div>
 
             <div className="mt-3 flex items-start gap-2 text-[11px] text-[var(--ink-muted)]">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
               <span>
-                Common published rule—always cross-check your exact notification PDF before final submission. Automatic fixing & download arrives in <strong>Feature #4</strong>.
+                {t.presets.disclaimerPrefix}{' '}
+                <strong className="text-[var(--ink-secondary)]">
+                  {t.presets.disclaimerNext}
+                </strong>
               </span>
             </div>
           </div>
@@ -405,9 +412,9 @@ export function PresetSelector({
           <div className="flex items-start gap-2.5 rounded-xl border border-[var(--warn-border)] bg-[var(--warn-soft)] p-3.5 text-xs text-[var(--warn)]">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
-              <strong>{activePreset?.name}</strong> doesn’t normally publish a separate{' '}
-              <strong>{kindLabel}</strong> spec. Switch to <strong>Custom size</strong> above if
-              your notice asks for one, or change the document type above.
+              <strong>{localizedActiveName}</strong> {t.presets.missingRuleBefore}{' '}
+              <strong>{kindLabel}</strong> {t.presets.missingRuleMiddle}{' '}
+              <strong>{t.presets.customBtn}</strong> {t.presets.missingRuleAfter}
             </p>
           </div>
         )}
@@ -418,12 +425,14 @@ export function PresetSelector({
 
 function CompareCell({
   label,
+  yoursLabel,
   target,
   actual,
   ok,
   note,
 }: {
   label: string;
+  yoursLabel: string;
   target: string;
   actual: string;
   ok: boolean;
@@ -443,7 +452,7 @@ function CompareCell({
       </div>
       <p className="font-mono-spec mt-1 text-xs font-bold text-[var(--ink)]">{target}</p>
       <p className="font-mono-spec mt-0.5 text-[10px] text-[var(--ink-muted)]">
-        Yours: {actual}
+        {yoursLabel} {actual}
       </p>
       <p
         className={[

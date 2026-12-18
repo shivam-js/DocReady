@@ -12,6 +12,8 @@ import {
   ScanFace,
   Trash2,
 } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
+import { translateDetailLine, type Translations } from '../i18n/translations';
 import type {
   DetectionResult,
   DocKind,
@@ -29,33 +31,10 @@ interface LoadedFileCardProps {
   onClear: () => void;
 }
 
-const KIND_META: Record<
-  DocKind,
-  {
-    label: string;
-    shortLabel: string;
-    icon: typeof Camera;
-    nextHint: string;
-  }
-> = {
-  photo: {
-    label: 'Passport / Form Photo',
-    shortLabel: 'Photo',
-    icon: Camera,
-    nextHint: 'Ready for exam/visa presets, centering, background cleanup & KB limits.',
-  },
-  signature: {
-    label: 'Signature',
-    shortLabel: 'Signature',
-    icon: PenLine,
-    nextHint: 'Ready for paper shadow cleanup, crisp ink scan & 10–20 KB sizing.',
-  },
-  thumb: {
-    label: 'Thumb Impression',
-    shortLabel: 'Thumb',
-    icon: Fingerprint,
-    nextHint: 'Ready for clear ridge contrast, white background & exact KB sizing.',
-  },
+const KIND_ICONS: Record<DocKind, typeof Camera> = {
+  photo: Camera,
+  signature: PenLine,
+  thumb: Fingerprint,
 };
 
 function formatKB(bytes: number): string {
@@ -82,6 +61,26 @@ function shortType(mime: string): string {
   return 'IMG';
 }
 
+function localizeReason(detection: DetectionResult, t: Translations): string {
+  if (detection.face.count > 1) {
+    return t.loaded.reasons.multiFace(detection.face.count);
+  }
+  if (detection.face.count === 1) {
+    return t.loaded.reasons.singleFace(Math.round(detection.face.primaryScore * 100));
+  }
+  if (detection.detectedKind === 'thumb') {
+    return detection.confidence === 'high'
+      ? t.loaded.reasons.thumbHigh
+      : t.loaded.reasons.thumbCheck;
+  }
+  if (detection.detectedKind === 'signature') {
+    return detection.confidence === 'high'
+      ? t.loaded.reasons.sigHigh
+      : t.loaded.reasons.sigCheck;
+  }
+  return t.loaded.reasons.fallback;
+}
+
 export function LoadedFileCard({
   loadedFile,
   isDetecting,
@@ -92,12 +91,13 @@ export function LoadedFileCard({
   onReplace,
   onClear,
 }: LoadedFileCardProps) {
+  const { lang, t } = useLanguage();
   const [showOverlay, setShowOverlay] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
 
   const activeKind: DocKind = selectedKind ?? detection?.detectedKind ?? 'photo';
-  const activeMeta = KIND_META[activeKind];
-  const ActiveIcon = activeMeta.icon;
+  const activeMeta = t.loaded.kinds[activeKind];
+  const ActiveIcon = KIND_ICONS[activeKind];
   const hasFaceBoxes = (detection?.face.boxes.length ?? 0) > 0 && activeKind === 'photo';
 
   const confidenceStyle =
@@ -109,10 +109,10 @@ export function LoadedFileCard({
 
   const confidenceLabel =
     detection?.confidence === 'high'
-      ? `High match · ${detection.confidenceScore}%`
+      ? t.loaded.highMatch(detection.confidenceScore)
       : detection?.confidence === 'medium'
-        ? `Check once · ${detection.confidenceScore}%`
-        : 'Pick manually';
+        ? t.loaded.checkOnce(detection.confidenceScore)
+        : t.loaded.pickManually;
 
   return (
     <div className="card-studio overflow-hidden rounded-2xl">
@@ -131,7 +131,6 @@ export function LoadedFileCard({
 
       {/* Main body */}
       <div className="grid gap-5 p-4 sm:grid-cols-[164px_1fr] sm:p-5">
-        {/* Preview column with real face bounding box overlay */}
         <div className="flex flex-col gap-2">
           <div className="relative flex w-full items-center justify-center overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--bg)]">
             <div className="relative w-full">
@@ -141,16 +140,9 @@ export function LoadedFileCard({
                 className="block max-h-64 w-full object-contain"
               />
 
-              {/* Real MediaPipe face detection boxes mapped directly onto image bounds */}
               {!isDetecting && hasFaceBoxes && showOverlay && detection && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                  <div
-                    className="relative"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                    }}
-                  >
+                  <div className="relative h-full w-full">
                     <FaceOverlayBoxes
                       imgWidth={loadedFile.width}
                       imgHeight={loadedFile.height}
@@ -171,12 +163,12 @@ export function LoadedFileCard({
               {showOverlay ? (
                 <>
                   <EyeOff className="h-3 w-3" />
-                  Hide face box
+                  {t.loaded.hideFaceBox}
                 </>
               ) : (
                 <>
                   <Eye className="h-3 w-3" />
-                  Show face box
+                  {t.loaded.showFaceBox}
                 </>
               )}
             </button>
@@ -186,38 +178,36 @@ export function LoadedFileCard({
         {/* Details & detection column */}
         <div className="flex min-w-0 flex-col justify-between gap-4">
           <div className="space-y-3.5">
-            {/* Real file metadata */}
             <dl className="grid grid-cols-3 gap-2">
               <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-2.5">
-                <dt className="text-[11px] text-[var(--ink-muted)]">Size</dt>
+                <dt className="text-[11px] text-[var(--ink-muted)]">{t.loaded.size}</dt>
                 <dd className="font-mono-spec mt-0.5 text-sm font-semibold text-[var(--ink)]">
                   {formatKB(loadedFile.sizeBytes)}
                 </dd>
               </div>
               <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-2.5">
-                <dt className="text-[11px] text-[var(--ink-muted)]">Pixels</dt>
+                <dt className="text-[11px] text-[var(--ink-muted)]">{t.loaded.pixels}</dt>
                 <dd className="font-mono-spec mt-0.5 text-sm font-semibold text-[var(--ink)]">
                   {loadedFile.width}×{loadedFile.height}
                 </dd>
               </div>
               <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-2.5">
-                <dt className="text-[11px] text-[var(--ink-muted)]">Ratio</dt>
+                <dt className="text-[11px] text-[var(--ink-muted)]">{t.loaded.ratio}</dt>
                 <dd className="font-mono-spec mt-0.5 text-sm font-semibold text-[var(--ink)]">
                   {formatRatio(loadedFile.width, loadedFile.height)}
                 </dd>
               </div>
             </dl>
 
-            {/* Real auto-detection status */}
             {isDetecting ? (
               <div className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)]/80 px-3.5 py-3">
                 <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--accent)]" />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[var(--ink)]">
-                    Checking your image…
+                    {t.loaded.checkingTitle}
                   </p>
                   <p className="text-xs text-[var(--ink-muted)]">
-                    Detecting face, paper ink, or ridges privately on this device.
+                    {t.loaded.checkingSubtitle}
                   </p>
                 </div>
               </div>
@@ -230,7 +220,7 @@ export function LoadedFileCard({
                     </span>
                     <div>
                       <p className="text-[11px] font-semibold tracking-[0.04em] uppercase text-[var(--ink-muted)]">
-                        {isManualOverride ? 'Selected by you' : 'Detected automatically'}
+                        {isManualOverride ? t.loaded.selectedByYou : t.loaded.detectedAuto}
                       </p>
                       <p className="text-sm font-bold text-[var(--ink)]">
                         {activeMeta.label}
@@ -249,23 +239,22 @@ export function LoadedFileCard({
                     </span>
                   ) : (
                     <span className="rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--ink-secondary)]">
-                      Manual override
+                      {t.loaded.manualOverride}
                     </span>
                   )}
                 </div>
 
                 <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-                  {isManualOverride ? activeMeta.nextHint : detection.reason}
+                  {isManualOverride ? activeMeta.nextHint : localizeReason(detection, t)}
                 </p>
 
-                {/* 1-tap override chips */}
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
                   <span className="mr-1 text-[11px] font-medium text-[var(--ink-muted)]">
-                    Type:
+                    {t.loaded.typeLabel}
                   </span>
                   {(['photo', 'signature', 'thumb'] as DocKind[]).map((kind) => {
-                    const meta = KIND_META[kind];
-                    const ChipIcon = meta.icon;
+                    const meta = t.loaded.kinds[kind];
+                    const ChipIcon = KIND_ICONS[kind];
                     const active = activeKind === kind;
                     return (
                       <button
@@ -287,14 +276,13 @@ export function LoadedFileCard({
                   })}
                 </div>
 
-                {/* Expandable real CV metrics */}
                 <button
                   type="button"
                   onClick={() => setShowDetails((prev) => !prev)}
                   className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] cursor-pointer"
                 >
                   <ScanFace className="h-3.5 w-3.5" />
-                  What we checked ({detection.processingMs} ms)
+                  {t.loaded.whatWeChecked(detection.processingMs)}
                   <ChevronDown
                     className={[
                       'h-3 w-3 transition-transform',
@@ -310,7 +298,7 @@ export function LoadedFileCard({
                         key={detail}
                         className="font-mono-spec rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] text-[var(--ink-secondary)]"
                       >
-                        {detail}
+                        {translateDetailLine(detail, lang)}
                       </li>
                     ))}
                   </ul>
@@ -319,7 +307,6 @@ export function LoadedFileCard({
             ) : null}
           </div>
 
-          {/* Actions */}
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
@@ -327,7 +314,7 @@ export function LoadedFileCard({
               className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Replace file
+              {t.loaded.replaceFile}
             </button>
             <button
               type="button"
@@ -335,7 +322,7 @@ export function LoadedFileCard({
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--fail-border)] hover:bg-[var(--fail-soft)] hover:text-[var(--fail)] cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Remove
+              {t.loaded.remove}
             </button>
           </div>
         </div>
@@ -344,7 +331,6 @@ export function LoadedFileCard({
   );
 }
 
-/* Draws real normalized BlazeFace boxes in exact SVG coordinates matching object-contain image */
 function FaceOverlayBoxes({
   imgWidth,
   imgHeight,

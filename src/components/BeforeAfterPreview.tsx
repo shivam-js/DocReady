@@ -1,9 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { Check, GripVertical, MoveHorizontal } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const SAMPLE_SRC = '/samples/passport-sample.jpg';
 
 export function BeforeAfterPreview() {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const [split, setSplit] = useState(46);
   const [isDragging, setIsDragging] = useState(false);
@@ -48,7 +50,7 @@ export function BeforeAfterPreview() {
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[var(--pass)]" aria-hidden="true" />
             <span className="text-[11px] font-semibold tracking-[0.04em] uppercase text-[var(--ink-secondary)]">
-              Sample preview
+              {t.preview.sampleLabel}
             </span>
           </div>
           <span className="font-mono-spec text-[11px] font-medium text-[var(--ink-muted)]">
@@ -61,7 +63,7 @@ export function BeforeAfterPreview() {
           ref={containerRef}
           role="slider"
           tabIndex={0}
-          aria-label="Drag left or right to compare original sample photo and DocReady output"
+          aria-label={t.preview.sliderAria}
           aria-valuemin={8}
           aria-valuemax={92}
           aria-valuenow={Math.round(split)}
@@ -80,26 +82,23 @@ export function BeforeAfterPreview() {
               draggable={false}
               className="h-full w-full object-cover object-top"
             />
-            {/* Subtle alignment guide ticks */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-4 rounded-sm border border-dashed border-[#15803d]/35"
             />
-            {/* Approved stamp */}
             <div
               aria-hidden="true"
               className="stamp-badge pointer-events-none absolute top-4 right-4 inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[10px] font-extrabold uppercase"
             >
               <Check className="h-3 w-3 stroke-[3]" />
-              Ready
+              {t.preview.ready}
             </div>
-            {/* Bottom output pill */}
             <span className="font-mono-spec pointer-events-none absolute right-3 bottom-3 rounded-md border border-[#b8e0c4] bg-white/95 px-2 py-1 text-[10px] font-semibold text-[#15803d] shadow-xs">
               350×450 px · 38 KB
             </span>
           </div>
 
-          {/* BEFORE layer (dim, warm-tinted, slightly tilted unfixed phone photo) */}
+          {/* BEFORE layer */}
           <div
             className="absolute inset-0 overflow-hidden"
             style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
@@ -114,7 +113,6 @@ export function BeforeAfterPreview() {
                 filter: 'brightness(0.76) contrast(0.84) saturate(0.78) sepia(0.24) blur(0.85px)',
               }}
             />
-            {/* Uneven indoor shadow cast */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
@@ -134,7 +132,7 @@ export function BeforeAfterPreview() {
             className="pointer-events-none absolute top-3 left-3 rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase text-white backdrop-blur-xs transition-opacity duration-150"
             style={{ opacity: split > 20 ? 1 : 0 }}
           >
-            Before
+            {t.preview.before}
           </span>
 
           {/* Divider line & handle */}
@@ -158,10 +156,10 @@ export function BeforeAfterPreview() {
         <div className="mt-2.5 flex items-center justify-between px-1 text-[11px] text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <MoveHorizontal className="h-3.5 w-3.5 text-[var(--accent)]" />
-            Drag to compare
+            {t.preview.dragHint}
           </span>
           <span className="font-mono-spec font-medium text-[var(--pass)]">
-            20–50 KB limit ✓
+            {t.preview.limitBadge}
           </span>
         </div>
       </div>

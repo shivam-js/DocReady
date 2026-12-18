@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Lock, Upload } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 import type {
   DetectionResult,
   DocKind,
@@ -30,6 +31,7 @@ export function DropZone({
   onSelectKind,
   onClearFile,
 }: DropZoneProps) {
+  const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export function DropZone({
     setError(null);
 
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      setError('Please choose a JPG, PNG, or WebP image file.');
+      setError(t.dropzone.invalidType);
       return;
     }
 
@@ -61,7 +63,7 @@ export function DropZone({
 
     img.onerror = () => {
       URL.revokeObjectURL(previewUrl);
-      setError('Could not read that image. Please try a different file.');
+      setError(t.dropzone.readError);
     };
 
     img.src = previewUrl;
@@ -112,7 +114,7 @@ export function DropZone({
         accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
         onChange={handleFileChange}
         className="sr-only"
-        aria-label="Choose an image file"
+        aria-label={t.dropzone.cta}
       />
 
       {!loadedFile ? (
@@ -132,7 +134,7 @@ export function DropZone({
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
-          aria-label="Drop a photo, signature, or thumb impression here, or click to browse"
+          aria-label={t.dropzone.ariaLabel}
           className={[
             'group relative overflow-hidden rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]',
             isDragging
@@ -141,7 +143,6 @@ export function DropZone({
           ].join(' ')}
           style={{ boxShadow: 'var(--shadow-card)' }}
         >
-          {/* Subtle studio viewfinder corner ticks */}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute top-3 left-3 h-4 w-4 rounded-tl-sm border-t-2 border-l-2 border-[var(--accent)]/40 transition-all duration-200 group-hover:border-[var(--accent)]"
@@ -168,20 +169,20 @@ export function DropZone({
           </div>
 
           <p className="text-lg font-bold tracking-[-0.02em] text-[var(--ink)]">
-            {isDragging ? 'Release to load your file' : 'Drop your photo, signature, or thumbprint'}
+            {isDragging ? t.dropzone.promptDrag : t.dropzone.promptIdle}
           </p>
           <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
-            Or click to browse from your device · Press{' '}
+            {t.dropzone.subBeforeKbd}{' '}
             <kbd className="font-mono-spec rounded border border-[var(--border-strong)] bg-[var(--bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink)]">
               Ctrl+V
             </kbd>{' '}
-            to paste
+            {t.dropzone.subAfterKbd}
           </p>
 
           <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <span className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-6 text-sm font-semibold text-[var(--accent-ink)] shadow-sm transition-colors group-hover:bg-[var(--accent-hover)]">
               <Upload className="h-4 w-4" />
-              Choose image
+              {t.dropzone.cta}
             </span>
           </div>
 
@@ -190,7 +191,7 @@ export function DropZone({
             <span aria-hidden="true">•</span>
             <span className="inline-flex items-center gap-1">
               <Lock className="h-3 w-3 text-[var(--pass)]" />
-              Never uploaded to any server
+              {t.dropzone.privacy}
             </span>
           </div>
         </div>
