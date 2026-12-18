@@ -122,7 +122,8 @@ export interface Translations {
       smartCrop: string;
       balanceLighting: string;
       cleanWhiteBg: string;
-      addNameDate: string;
+      addName: string;
+      addDate: string;
       erasePaperShadows: string;
       tightInkCrop: string;
     };
@@ -150,6 +151,8 @@ export interface Translations {
       lighting: string;
       whiteBg: string;
       nameDate: string;
+      nameOnly: string;
+      dateOnly: string;
       shadowClean: string;
       tightCrop: string;
       inkBlack: string;
@@ -381,7 +384,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         smartCrop: 'Face-centered crop',
         balanceLighting: 'Balance lighting',
         cleanWhiteBg: 'White background',
-        addNameDate: 'Name & date strip',
+        addName: 'Add name',
+        addDate: 'Add date',
         erasePaperShadows: 'Erase paper shadows',
         tightInkCrop: 'Tight crop around ink',
       },
@@ -409,6 +413,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         lighting: 'Lighting balanced',
         whiteBg: 'White background',
         nameDate: 'Name & date added',
+        nameOnly: 'Name added',
+        dateOnly: 'Date added',
         shadowClean: 'Paper whitened',
         tightCrop: 'Ink tightly cropped',
         inkBlack: 'Crisp black ink',
@@ -816,7 +822,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         smartCrop: 'चेहरे के अनुसार क्रॉप',
         balanceLighting: 'रोशनी सुधारें',
         cleanWhiteBg: 'सफ़ेद बैकग्राउंड',
-        addNameDate: 'नाम व तारीख़ पट्टी',
+        addName: 'नाम जोड़ें',
+        addDate: 'तारीख़ जोड़ें',
         erasePaperShadows: 'कागज़ की छाया हटाएँ',
         tightInkCrop: 'स्याही के पास से क्रॉप',
       },
@@ -844,6 +851,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         lighting: 'रोशनी सुधारी',
         whiteBg: 'सफ़ेद बैकग्राउंड',
         nameDate: 'नाम व तारीख़ जोड़े',
+        nameOnly: 'नाम जोड़ा',
+        dateOnly: 'तारीख़ जोड़ी',
         shadowClean: 'कागज़ सफ़ेद किया',
         tightCrop: 'किनारों से क्रॉप किया',
         inkBlack: 'गहरी काली स्याही',

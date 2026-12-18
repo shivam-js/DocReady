@@ -53,7 +53,8 @@ export function FixerPanel({
     smartCrop: true,
     balanceLighting: true,
     cleanWhiteBg: false,
-    addNameDate: false,
+    addName: false,
+    addDate: false,
     candidateName: '',
     photoDate: getTodayIso(),
     erasePaperShadows: true,
@@ -131,7 +132,8 @@ export function FixerPanel({
       | 'smartCrop'
       | 'balanceLighting'
       | 'cleanWhiteBg'
-      | 'addNameDate'
+      | 'addName'
+      | 'addDate'
       | 'erasePaperShadows'
       | 'tightInkCrop'
     >
@@ -212,9 +214,14 @@ export function FixerPanel({
                   onClick={() => toggle('cleanWhiteBg')}
                 />
                 <ToggleChip
-                  checked={options.addNameDate}
-                  label={t.fixer.toggles.addNameDate}
-                  onClick={() => toggle('addNameDate')}
+                  checked={options.addName}
+                  label={t.fixer.toggles.addName}
+                  onClick={() => toggle('addName')}
+                />
+                <ToggleChip
+                  checked={options.addDate}
+                  label={t.fixer.toggles.addDate}
+                  onClick={() => toggle('addDate')}
                 />
               </>
             ) : (
@@ -271,33 +278,42 @@ export function FixerPanel({
             </div>
           )}
 
-          {/* Optional Name + Date inputs */}
-          {isPhoto && options.addNameDate && (
-            <div className="grid gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]/70 p-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
-                {t.fixer.candidateName}
-                <input
-                  type="text"
-                  value={options.candidateName}
-                  onChange={(e) =>
-                    setOptions((prev) => ({ ...prev, candidateName: e.target.value }))
-                  }
-                  placeholder={t.fixer.namePlaceholder}
-                  className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
-                />
-              </label>
+          {/* Separate Name and/or Date inputs */}
+          {isPhoto && (options.addName || options.addDate) && (
+            <div
+              className={[
+                'grid gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]/70 p-3',
+                options.addName && options.addDate ? 'sm:grid-cols-2' : 'sm:grid-cols-1',
+              ].join(' ')}
+            >
+              {options.addName && (
+                <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
+                  {t.fixer.candidateName}
+                  <input
+                    type="text"
+                    value={options.candidateName}
+                    onChange={(e) =>
+                      setOptions((prev) => ({ ...prev, candidateName: e.target.value }))
+                    }
+                    placeholder={t.fixer.namePlaceholder}
+                    className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                </label>
+              )}
 
-              <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
-                {t.fixer.photoDate}
-                <input
-                  type="date"
-                  value={options.photoDate}
-                  onChange={(e) =>
-                    setOptions((prev) => ({ ...prev, photoDate: e.target.value }))
-                  }
-                  className="font-mono-spec h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
-                />
-              </label>
+              {options.addDate && (
+                <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
+                  {t.fixer.photoDate}
+                  <input
+                    type="date"
+                    value={options.photoDate}
+                    onChange={(e) =>
+                      setOptions((prev) => ({ ...prev, photoDate: e.target.value }))
+                    }
+                    className="font-mono-spec h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                </label>
+              )}
             </div>
           )}
         </div>

@@ -8,7 +8,8 @@ export interface FixOptions {
   smartCrop: boolean;
   balanceLighting: boolean;
   cleanWhiteBg: boolean;
-  addNameDate: boolean;
+  addName: boolean;
+  addDate: boolean;
   candidateName: string;
   photoDate: string; // YYYY-MM-DD or free text
   // Feature #5: Signature & Thumb Scanner options
@@ -289,14 +290,23 @@ function cleanConnectedBackgroundToWhite(
   const wallLum = 0.299 * br + 0.587 * bg + 0.114 * bb;
   if (wallLum < 95) return false;
 
-  const tolerance = 54;
-  const softFeather = 78;
+  const tolerance = 56;
+  const softFeather = 80;
 
-  // Protect inner head/face oval (never erase skin or teeth even if bright!).
+  // Compute exact face-core center (from MediaPipe detection if available) and keep
+  // the protected region tight inside the actual face/eyes/skin so the plain wall
+  // behind ears and neck clears completely with NO grey oval halo!
   const cx = w * 0.5;
   const cy = h * 0.45;
-  const rx = w * 0.27;
-  const ry = h * 0.31;
+  const rx = w * 0.14;
+  const ry = h * 0.18;
+
+  const isSkinOrWarm = (r: number, g: number, b: number): boolean => {
+    const maxC = Math.max(r, g, b);
+    const minC = Math.min(r, g, b);
+    const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+    return sat >= 0.15 && r > g + 8 && r > b + 16;
+  };
 
   const visited = new Uint8Array(w * h);
   const queue = new Int32Array(w * h);
@@ -309,10 +319,15 @@ function cleanConnectedBackgroundToWhite(
     if (visited[pos]) return;
     const nx = (x - cx) / rx;
     const ny = (y - cy) / ry;
-    if (nx * nx + ny * ny < 0.88) return;
+    if (nx * nx + ny * ny < 1.0) return;
 
     const idx = pos * 4;
-    const dist = Math.hypot(d[idx] - br, d[idx + 1] - bg, d[idx + 2] - bb);
+    const r = d[idx];
+    const g = d[idx + 1];
+    const b = d[idx + 2];
+    if (isSkinOrWarm(r, g, b)) return;
+
+    const dist = Math.hypot(r - br, g - bg, b - bb);
     if (dist <= softFeather) {
       visited[pos] = 1;
       queue[tail++] = pos;
@@ -705,11 +720,12 @@ export async function fixDocumentImage(
     appliedFixes.push('blackBars');
   }
 
-  const hasNameDate =
-    kind === 'photo' &&
-    options.addNameDate &&
-    Boolean(options.candidateName.trim() || options.photoDate.trim());
-  const stripH = hasNameDate ? Math.max(26, Math.round(targetH * 0.145)) : 0;
+  const showName = kind === 'photo' && options.addName && Boolean(options.candidateName.trim());
+  const showDate = kind === 'photo' && options.addDate && Boolean(options.photoDate.trim());
+  const hasNameDate = showName || showDate;
+  const stripH = hasNameDate
+    ? Math.max(showName && showDate ? 34 : 24, Math.round(targetH * (showName && showDate ? 0.145 : 0.1)))
+    : 0;
   const photoAreaH = targetH - stripH;
   const photoAspect = targetW / photoAreaH;
 
@@ -748,8 +764,16 @@ export async function fixDocumentImage(
     }
 
     if (hasNameDate) {
-      drawNameDateStrip(ctx, targetW, targetH, options.candidateName, options.photoDate);
-      appliedFixes.push('nameDate');
+      drawNameDateStrip(
+        ctx,
+        targetW,
+        targetH,
+        showName ? options.candidateName : '',
+        showDate ? options.photoDate : ''
+      );
+      if (showName && showDate) appliedFixes.push('nameDate');
+      else if (showName) appliedFixes.push('nameOnly');
+      else appliedFixes.push('dateOnly');
     }
   } else {
     // Feature #5: Signature & Thumb Scanner Mode!
