@@ -5,7 +5,13 @@ import { DropZone } from './components/DropZone';
 import { Footer } from './components/Footer';
 import { HowItWorks } from './components/HowItWorks';
 import { Navbar } from './components/Navbar';
+import { PresetSelector } from './components/PresetSelector';
 import { SupportedStrip } from './components/SupportedStrip';
+import {
+  DEFAULT_CUSTOM_RULES,
+  FORM_PRESETS,
+  type DocRuleSpec,
+} from './data/presets';
 import { classifyDocumentImage } from './lib/documentClassifier';
 import type {
   DetectionResult,
@@ -29,7 +35,11 @@ export function App() {
   const [detection, setDetection] = useState<DetectionResult | null>(null);
   const [selectedKind, setSelectedKind] = useState<DocKind | null>(null);
   const [isManualOverride, setIsManualOverride] = useState(false);
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(FORM_PRESETS[0].id);
+  const [customRules, setCustomRules] = useState<Record<DocKind, DocRuleSpec>>(DEFAULT_CUSTOM_RULES);
   const requestIdRef = useRef(0);
+
+  const activeKind: DocKind = selectedKind ?? detection?.detectedKind ?? 'photo';
 
   useEffect(() => {
     const root = document.documentElement;
@@ -72,11 +82,27 @@ export function App() {
     setDetection(result);
     setSelectedKind(result.detectedKind);
     setIsDetecting(false);
+
+    // If current preset lacks a rule for the newly detected type (e.g. thumbprint), jump to a smart match.
+    setSelectedPresetId((prevId) => {
+      if (prevId === 'custom') return prevId;
+      const current = FORM_PRESETS.find((p) => p.id === prevId);
+      if (current?.rules[result.detectedKind]) return prevId;
+      const fallback = FORM_PRESETS.find((p) => p.rules[result.detectedKind]);
+      return fallback ? fallback.id : prevId;
+    });
   };
 
   const handleSelectKind = (kind: DocKind) => {
     setSelectedKind(kind);
     setIsManualOverride(detection ? kind !== detection.detectedKind : true);
+  };
+
+  const handleUpdateCustomRule = (next: DocRuleSpec) => {
+    setCustomRules((prev) => ({
+      ...prev,
+      [activeKind]: next,
+    }));
   };
 
   const handleClearFile = () => {
@@ -102,9 +128,9 @@ export function App() {
       <main className="flex-1">
         {/* Hero + immediate workspace */}
         <section className="mx-auto max-w-6xl px-4 pt-10 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:px-8">
-          <div className="grid items-center gap-10 lg:grid-cols-[1.18fr_0.82fr] lg:gap-12">
-            {/* Left column: clear headline + live DropZone */}
-            <div className="animate-rise">
+          <div className="grid items-start gap-10 lg:grid-cols-[1.18fr_0.82fr] lg:gap-12">
+            {/* Left column: clear headline + live DropZone + Step 2 Presets */}
+            <div className="animate-rise min-w-0">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--ink-secondary)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--pass)]" aria-hidden="true" />
                 Free · No sign-up · Exact KB & pixel control
@@ -135,6 +161,17 @@ export function App() {
                   onSelectKind={handleSelectKind}
                   onClearFile={handleClearFile}
                 />
+
+                {loadedFile && !isDetecting && (
+                  <PresetSelector
+                    loadedFile={loadedFile}
+                    activeKind={activeKind}
+                    selectedPresetId={selectedPresetId}
+                    customRule={customRules[activeKind]}
+                    onSelectPreset={setSelectedPresetId}
+                    onUpdateCustomRule={handleUpdateCustomRule}
+                  />
+                )}
               </div>
 
               {/* Tiny honest checklist strip */}
@@ -151,7 +188,7 @@ export function App() {
             </div>
 
             {/* Right column: eye-catching interactive Before / After slider */}
-            <div className="animate-rise-delay-1">
+            <div className="animate-rise-delay-1 lg:sticky lg:top-24">
               <BeforeAfterPreview />
             </div>
           </div>
