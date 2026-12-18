@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BeforeAfterPreview } from './components/BeforeAfterPreview';
-import { DropZone, type LoadedFileInfo } from './components/DropZone';
+import { DropZone } from './components/DropZone';
 import { Footer } from './components/Footer';
 import { HowItWorks } from './components/HowItWorks';
 import { Navbar } from './components/Navbar';
 import { SupportedStrip } from './components/SupportedStrip';
+import { classifyDocumentImage } from './lib/documentClassifier';
+import type {
+  DetectionResult,
+  DocKind,
+  LoadedFileInfo,
+} from './types/document';
 
 type Theme = 'light' | 'dark';
 
@@ -19,6 +25,11 @@ function getInitialTheme(): Theme {
 export function App() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [loadedFile, setLoadedFile] = useState<LoadedFileInfo | null>(null);
+  const [isDetecting, setIsDetecting] = useState(false);
+  const [detection, setDetection] = useState<DetectionResult | null>(null);
+  const [selectedKind, setSelectedKind] = useState<DocKind | null>(null);
+  const [isManualOverride, setIsManualOverride] = useState(false);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -43,18 +54,41 @@ export function App() {
     };
   }, [loadedFile]);
 
-  const handleFileLoaded = (info: LoadedFileInfo) => {
+  const handleFileLoaded = async (info: LoadedFileInfo, img: HTMLImageElement) => {
+    const currentId = ++requestIdRef.current;
+
     setLoadedFile((prev) => {
       if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
       return info;
     });
+    setIsDetecting(true);
+    setDetection(null);
+    setSelectedKind(null);
+    setIsManualOverride(false);
+
+    const result = await classifyDocumentImage(img);
+    if (requestIdRef.current !== currentId) return;
+
+    setDetection(result);
+    setSelectedKind(result.detectedKind);
+    setIsDetecting(false);
+  };
+
+  const handleSelectKind = (kind: DocKind) => {
+    setSelectedKind(kind);
+    setIsManualOverride(detection ? kind !== detection.detectedKind : true);
   };
 
   const handleClearFile = () => {
+    requestIdRef.current++;
     setLoadedFile((prev) => {
       if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
       return null;
     });
+    setIsDetecting(false);
+    setDetection(null);
+    setSelectedKind(null);
+    setIsManualOverride(false);
   };
 
   const toggleTheme = () => {
@@ -93,19 +127,26 @@ export function App() {
               <div className="animate-rise-delay-1 mt-7">
                 <DropZone
                   loadedFile={loadedFile}
+                  isDetecting={isDetecting}
+                  detection={detection}
+                  selectedKind={selectedKind}
+                  isManualOverride={isManualOverride}
                   onFileLoaded={handleFileLoaded}
+                  onSelectKind={handleSelectKind}
                   onClearFile={handleClearFile}
                 />
               </div>
 
               {/* Tiny honest checklist strip */}
               <div className="animate-rise-delay-2 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--ink-secondary)]">
-                {['No watermarks', 'No account needed', 'Works on phone & laptop'].map((item) => (
-                  <span key={item} className="inline-flex items-center gap-1.5">
-                    <Check className="h-3.5 w-3.5 text-[var(--pass)] stroke-[2.6]" />
-                    {item}
-                  </span>
-                ))}
+                {['Auto-detects Photo / Sign / Thumb', 'No watermarks', 'Works on phone & laptop'].map(
+                  (item) => (
+                    <span key={item} className="inline-flex items-center gap-1.5">
+                      <Check className="h-3.5 w-3.5 stroke-[2.6] text-[var(--pass)]" />
+                      {item}
+                    </span>
+                  )
+                )}
               </div>
             </div>
 
