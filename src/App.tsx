@@ -3,12 +3,11 @@ import { Check } from 'lucide-react';
 import { BeforeAfterPreview } from './components/BeforeAfterPreview';
 import { BestSelfiePicker } from './components/BestSelfiePicker';
 import { DropZone } from './components/DropZone';
-import { FixerPanel } from './components/FixerPanel';
 import { Footer } from './components/Footer';
 import { FormPackTray } from './components/FormPackTray';
 import { HowItWorks } from './components/HowItWorks';
 import { Navbar } from './components/Navbar';
-import { PresetSelector } from './components/PresetSelector';
+import { StudioWorkspace } from './components/StudioWorkspace';
 import { SupportedStrip } from './components/SupportedStrip';
 import {
   DEFAULT_CUSTOM_RULES,
@@ -47,6 +46,7 @@ export function App() {
   const [customRules, setCustomRules] = useState<Record<DocKind, DocRuleSpec>>(DEFAULT_CUSTOM_RULES);
   const [formPack, setFormPack] = useState<FormPackItem[]>([]);
   const requestIdRef = useRef(0);
+  const replaceInputRef = useRef<HTMLInputElement>(null);
 
   const activeKind: DocKind = selectedKind ?? detection?.detectedKind ?? 'photo';
   const isInFormPack = formPack.some((item) => item.kind === activeKind);
@@ -61,11 +61,8 @@ export function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    if (theme === 'dark') root.classList.add('dark');
+    else root.classList.remove('dark');
     root.style.colorScheme = theme;
     try {
       localStorage.setItem('docready-theme', theme);
@@ -76,9 +73,7 @@ export function App() {
 
   useEffect(() => {
     return () => {
-      if (loadedFile?.previewUrl) {
-        URL.revokeObjectURL(loadedFile.previewUrl);
-      }
+      if (loadedFile?.previewUrl) URL.revokeObjectURL(loadedFile.previewUrl);
     };
   }, [loadedFile]);
 
@@ -110,6 +105,30 @@ export function App() {
       const fallback = FORM_PRESETS.find((p) => p.rules[result.detectedKind]);
       return fallback ? fallback.id : prevId;
     });
+  };
+
+  const handleReplaceFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return;
+
+    const previewUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      handleFileLoaded(
+        {
+          name: file.name || 'image.jpg',
+          sizeBytes: file.size,
+          mimeType: file.type,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+          previewUrl,
+        },
+        img
+      );
+    };
+    img.onerror = () => URL.revokeObjectURL(previewUrl);
+    img.src = previewUrl;
   };
 
   const handleSelectKind = (kind: DocKind) => {
@@ -198,104 +217,114 @@ export function App() {
     <div id="top" className="flex min-h-screen flex-col">
       <Navbar theme={theme} onToggleTheme={toggleTheme} />
 
+      <input
+        ref={replaceInputRef}
+        type="file"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+        onChange={handleReplaceFileChange}
+        className="sr-only"
+        aria-label={t.loaded.replaceFile}
+      />
+
       <main className="flex-1">
-        {/* Hero + immediate workspace */}
-        <section className="mx-auto max-w-6xl px-4 pt-8 pb-12 sm:px-6 sm:pt-12 sm:pb-16 lg:px-8">
-          <div className="grid items-start gap-10 lg:grid-cols-[1.18fr_0.82fr] lg:gap-12">
-            <div className="animate-rise min-w-0">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--ink-secondary)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--pass)]" aria-hidden="true" />
-                {t.hero.badge}
+        {!loadedFile || !loadedImageEl ? (
+          /* ================= LANDING HERO (Calm & Eye-Catching) ================= */
+          <>
+            <section className="mx-auto max-w-6xl px-4 pt-9 pb-14 sm:px-6 sm:pt-14 sm:pb-16 lg:px-8">
+              <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
+                <div className="animate-rise min-w-0">
+                  <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-semibold text-[var(--ink-secondary)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--pass)]" aria-hidden="true" />
+                    {t.hero.badge}
+                  </div>
+
+                  <h1 className="text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] text-[var(--ink)] sm:text-5xl lg:text-[56px]">
+                    {t.hero.titleLine1}
+                    <br />
+                    {t.hero.titleLine2Prefix}{' '}
+                    <span
+                      className={
+                        lang === 'en'
+                          ? 'font-serif-editorial text-[1.08em] font-normal italic text-[var(--accent)]'
+                          : 'text-[var(--accent)]'
+                      }
+                    >
+                      {t.hero.titleLine2Accent}
+                    </span>
+                  </h1>
+
+                  <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--ink-secondary)] sm:text-[17px]">
+                    {t.hero.subtitle}
+                  </p>
+
+                  <div className="animate-rise-delay-1 mt-7">
+                    <DropZone
+                      loadedFile={null}
+                      isDetecting={false}
+                      detection={null}
+                      selectedKind={null}
+                      isManualOverride={false}
+                      onFileLoaded={handleFileLoaded}
+                      onSelectKind={handleSelectKind}
+                      onClearFile={handleClearFile}
+                    />
+                    <BestSelfiePicker onPickWinner={handleFileLoaded} />
+                  </div>
+
+                  <div className="animate-rise-delay-2 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--ink-secondary)]">
+                    {t.hero.checks.map((item) => (
+                      <span key={item} className="inline-flex items-center gap-1.5">
+                        <Check className="h-3.5 w-3.5 stroke-[2.6] text-[var(--pass)]" />
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="animate-rise-delay-1">
+                  <BeforeAfterPreview />
+                </div>
               </div>
+            </section>
 
-              <h1 className="text-4xl font-extrabold leading-[1.08] tracking-[-0.035em] text-[var(--ink)] sm:text-5xl lg:text-[54px]">
-                {t.hero.titleLine1}
-                <br />
-                {t.hero.titleLine2Prefix}{' '}
-                <span
-                  className={
-                    lang === 'en'
-                      ? 'font-serif-editorial text-[1.08em] font-normal italic text-[var(--accent)]'
-                      : 'text-[var(--accent)]'
-                  }
-                >
-                  {t.hero.titleLine2Accent}
-                </span>
-              </h1>
+            <HowItWorks />
+            <SupportedStrip />
+          </>
+        ) : (
+          /* ================= FOCUSED 2-COLUMN STUDIO WORKSPACE ================= */
+          <section className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+            <StudioWorkspace
+              loadedFile={loadedFile}
+              imageEl={loadedImageEl}
+              isDetecting={isDetecting}
+              detection={detection}
+              activeKind={activeKind}
+              isManualOverride={isManualOverride}
+              selectedPresetId={selectedPresetId}
+              presetName={
+                activePreset
+                  ? t.presets.presetNames[activePreset.id]?.shortName ?? activePreset.shortName
+                  : t.presets.customTargetHeading
+              }
+              customRule={customRules[activeKind]}
+              activeRule={activeRule}
+              isInFormPack={isInFormPack}
+              onSelectKind={handleSelectKind}
+              onSelectPreset={setSelectedPresetId}
+              onUpdateCustomRule={handleUpdateCustomRule}
+              onApplyNoticeRules={handleApplyNoticeRules}
+              onAddToPack={handleAddToPack}
+              onReplaceFile={() => replaceInputRef.current?.click()}
+              onClearFile={handleClearFile}
+            />
 
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--ink-secondary)] sm:text-[17px]">
-                {t.hero.subtitle}
-              </p>
-
-              <div className="animate-rise-delay-1 mt-7">
-                <DropZone
-                  loadedFile={loadedFile}
-                  isDetecting={isDetecting}
-                  detection={detection}
-                  selectedKind={selectedKind}
-                  isManualOverride={isManualOverride}
-                  onFileLoaded={handleFileLoaded}
-                  onSelectKind={handleSelectKind}
-                  onClearFile={handleClearFile}
-                />
-
-                {!loadedFile && <BestSelfiePicker onPickWinner={handleFileLoaded} />}
-
-                {loadedFile && !isDetecting && (
-                  <PresetSelector
-                    loadedFile={loadedFile}
-                    activeKind={activeKind}
-                    selectedPresetId={selectedPresetId}
-                    customRule={customRules[activeKind]}
-                    onSelectPreset={setSelectedPresetId}
-                    onUpdateCustomRule={handleUpdateCustomRule}
-                    onApplyNoticeRules={handleApplyNoticeRules}
-                  />
-                )}
-
-                {loadedFile && loadedImageEl && !isDetecting && activeRule && (
-                  <FixerPanel
-                    imageEl={loadedImageEl}
-                    loadedFile={loadedFile}
-                    activeKind={activeKind}
-                    presetId={selectedPresetId}
-                    presetName={
-                      activePreset
-                        ? t.presets.presetNames[activePreset.id]?.shortName ?? activePreset.shortName
-                        : t.presets.customTargetHeading
-                    }
-                    activeRule={activeRule}
-                    detection={detection}
-                    isInFormPack={isInFormPack}
-                    onAddToPack={handleAddToPack}
-                  />
-                )}
-
-                <FormPackTray
-                  items={formPack}
-                  onRemoveItem={handleRemovePackItem}
-                  onClearPack={handleClearPack}
-                />
-              </div>
-
-              <div className="animate-rise-delay-2 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--ink-secondary)]">
-                {t.hero.checks.map((item) => (
-                  <span key={item} className="inline-flex items-center gap-1.5">
-                    <Check className="h-3.5 w-3.5 stroke-[2.6] text-[var(--pass)]" />
-                    {item}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="animate-rise-delay-1 lg:sticky lg:top-24">
-              <BeforeAfterPreview />
-            </div>
-          </div>
-        </section>
-
-        <HowItWorks />
-        <SupportedStrip />
+            <FormPackTray
+              items={formPack}
+              onRemoveItem={handleRemovePackItem}
+              onClearPack={handleClearPack}
+            />
+          </section>
+        )}
       </main>
 
       <Footer />

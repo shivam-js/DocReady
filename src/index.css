@@ -3,75 +3,76 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* =====================================================================
-   DocReady — "Passport & Stamp" Design System
-   Warm studio paper in light mode, deep slate ink in dark mode.
-   Precision cobalt primary, official stamp emerald for pass states.
+   DocReady — "Editorial Studio" Design System
+   Calm warm porcelain in light mode, refined obsidian in dark mode.
+   Royal indigo primary accent, emerald seal for pass states.
+   Minimal hairlines, generous whitespace, zero clutter.
    ===================================================================== */
 
 :root {
-  --bg: #f6f3ed;
-  --bg-subtle: #eeeae1;
+  --bg: #f8f7f4;
+  --bg-subtle: #f1efe9;
   --surface: #ffffff;
-  --surface-muted: #faf8f4;
-  --ink: #131820;
-  --ink-secondary: #4e5664;
-  --ink-muted: #767f8e;
-  --border: #e3ddd2;
-  --border-strong: #cfc7b8;
+  --surface-muted: #f5f4f0;
+  --ink: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+  --border: #e5e2db;
+  --border-strong: #d4cfc5;
 
-  --accent: #183a63;
-  --accent-hover: #122d4e;
-  --accent-soft: #e9eff7;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #eff6ff;
   --accent-ink: #ffffff;
 
-  --pass: #15803d;
-  --pass-soft: #e8f5ec;
-  --pass-border: #b8e0c4;
+  --pass: #059669;
+  --pass-soft: #ecfdf5;
+  --pass-border: #a7f3d0;
 
-  --warn: #b45309;
-  --warn-soft: #fef5e7;
-  --warn-border: #f3d29b;
+  --warn: #d97706;
+  --warn-soft: #fffbeb;
+  --warn-border: #fde68a;
 
-  --fail: #b91c1c;
-  --fail-soft: #fdecec;
-  --fail-border: #f5bcbc;
+  --fail: #dc2626;
+  --fail-soft: #fef2f2;
+  --fail-border: #fecaca;
 
-  --dot-color: rgba(20, 24, 31, 0.055);
-  --shadow-card: 0 1px 2px rgba(19, 24, 32, 0.04), 0 14px 36px -18px rgba(19, 24, 32, 0.14);
-  --shadow-lift: 0 4px 10px rgba(19, 24, 32, 0.06), 0 24px 48px -20px rgba(19, 24, 32, 0.22);
+  --dot-color: rgba(15, 23, 42, 0.045);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+  --shadow-lift: 0 4px 12px rgba(15, 23, 42, 0.05), 0 24px 48px -18px rgba(15, 23, 42, 0.14);
 }
 
 .dark {
-  --bg: #0e1217;
-  --bg-subtle: #141921;
-  --surface: #161c25;
-  --surface-muted: #1b222d;
-  --ink: #f1eee7;
-  --ink-secondary: #a8b0bd;
-  --ink-muted: #747f90;
-  --border: #252d3a;
-  --border-strong: #354052;
+  --bg: #0a0d12;
+  --bg-subtle: #0f141c;
+  --surface: #121822;
+  --surface-muted: #171f2c;
+  --ink: #f3f4f6;
+  --ink-secondary: #9ca3af;
+  --ink-muted: #6b7280;
+  --border: #1f2937;
+  --border-strong: #334155;
 
-  --accent: #5b9cf5;
-  --accent-hover: #79aff8;
-  --accent-soft: rgba(91, 156, 245, 0.14);
-  --accent-ink: #0a1019;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-ink: #ffffff;
 
-  --pass: #4ade80;
-  --pass-soft: rgba(74, 222, 128, 0.12);
-  --pass-border: rgba(74, 222, 128, 0.32);
+  --pass: #34d399;
+  --pass-soft: rgba(52, 211, 153, 0.12);
+  --pass-border: rgba(52, 211, 153, 0.28);
 
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.12);
-  --warn-border: rgba(251, 191, 36, 0.3);
+  --warn-border: rgba(251, 191, 36, 0.28);
 
   --fail: #f87171;
   --fail-soft: rgba(248, 113, 113, 0.12);
-  --fail-border: rgba(248, 113, 113, 0.3);
+  --fail-border: rgba(248, 113, 113, 0.28);
 
-  --dot-color: rgba(241, 238, 231, 0.045);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -20px rgba(0, 0, 0, 0.65);
-  --shadow-lift: 0 4px 14px rgba(0, 0, 0, 0.35), 0 28px 56px -22px rgba(0, 0, 0, 0.78);
+  --dot-color: rgba(255, 255, 255, 0.03);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -14px rgba(0, 0, 0, 0.6);
+  --shadow-lift: 0 6px 18px rgba(0, 0, 0, 0.4), 0 28px 56px -18px rgba(0, 0, 0, 0.72);
 }
 
 @layer base {
@@ -89,7 +90,7 @@
     min-height: 100vh;
     background-color: var(--bg);
     background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
-    background-size: 22px 22px;
+    background-size: 24px 24px;
     color: var(--ink);
     transition: background-color 220ms ease, color 220ms ease;
   }
@@ -113,7 +114,7 @@
   background-color: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
-  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
 
 .card-studio-lift {
@@ -121,19 +122,19 @@
 }
 
 .stamp-badge {
-  border: 2px solid var(--pass);
+  border: 1.75px solid var(--pass);
   color: var(--pass);
-  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(4px);
-  transform: rotate(-6deg);
-  letter-spacing: 0.14em;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pass) 25%, transparent);
+  background-color: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(6px);
+  transform: rotate(-5deg);
+  letter-spacing: 0.12em;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
 }
 
 @keyframes subtle-rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -142,20 +143,15 @@
 }
 
 .animate-rise {
-  animation: subtle-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: subtle-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-rise-delay-1 {
-  animation: subtle-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+  animation: subtle-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
 }
 
 .animate-rise-delay-2 {
-  animation: subtle-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
-}
-
-/* Custom hairline rule with studio corner ticks */
-.crop-ticks {
-  position: relative;
+  animation: subtle-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {

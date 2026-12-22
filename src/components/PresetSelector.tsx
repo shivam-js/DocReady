@@ -21,6 +21,7 @@ import type { DocKind, LoadedFileInfo } from '../types/document';
 import { NoticeExtractor } from './NoticeExtractor';
 
 interface PresetSelectorProps {
+  embedded?: boolean;
   loadedFile: LoadedFileInfo;
   activeKind: DocKind;
   selectedPresetId: string;
@@ -45,6 +46,7 @@ function ratioMatches(actualW: number, actualH: number, targetW: number, targetH
 }
 
 export function PresetSelector({
+  embedded = false,
   loadedFile,
   activeKind,
   selectedPresetId,
@@ -137,23 +139,39 @@ export function PresetSelector({
     return (
       <section
         aria-label={t.presets.documentModeHeading}
-        className="card-studio mt-5 overflow-hidden rounded-2xl animate-rise"
+        className={
+          embedded
+            ? 'space-y-4'
+            : 'card-studio mt-5 overflow-hidden rounded-2xl animate-rise'
+        }
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 sm:px-5">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--accent)]">
-              {t.presets.documentStepLabel}
-            </p>
-            <h2 className="text-sm font-bold text-[var(--ink)] sm:text-base">
-              {t.presets.documentModeHeading}
-            </h2>
+        {!embedded && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 sm:px-5">
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--accent)]">
+                {t.presets.documentStepLabel}
+              </p>
+              <h2 className="text-sm font-bold text-[var(--ink)] sm:text-base">
+                {t.presets.documentModeHeading}
+              </h2>
+            </div>
+            <span className="font-mono-spec rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
+              {loadedFile.width}×{loadedFile.height} px · {formatKBShort(Math.round(actualKB))}
+            </span>
           </div>
-          <span className="font-mono-spec rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
-            {loadedFile.width}×{loadedFile.height} px · {formatKBShort(Math.round(actualKB))}
-          </span>
-        </div>
+        )}
 
-        <div className="space-y-4 p-4 sm:p-5">
+        <div className={embedded ? 'space-y-4' : 'space-y-4 p-4 sm:p-5'}>
+          {embedded && (
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[var(--ink)]">
+                {t.presets.documentModeHeading}
+              </h2>
+              <span className="font-mono-spec text-[11px] text-[var(--ink-muted)]">
+                {formatKBShort(Math.round(actualKB))}
+              </span>
+            </div>
+          )}
           <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
             {t.presets.documentModeDesc}
           </p>
@@ -283,14 +301,26 @@ export function PresetSelector({
   return (
     <section
       aria-label={t.presets.heading}
-      className="card-studio mt-5 overflow-hidden rounded-2xl animate-rise"
+      className={
+        embedded
+          ? 'space-y-4'
+          : 'card-studio mt-5 overflow-hidden rounded-2xl animate-rise'
+      }
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 sm:px-5">
+      <div
+        className={
+          embedded
+            ? 'flex flex-wrap items-center justify-between gap-2'
+            : 'flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 sm:px-5'
+        }
+      >
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--accent)]">
-            {t.presets.stepLabel}
-          </p>
+          {!embedded && (
+            <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--accent)]">
+              {t.presets.stepLabel}
+            </p>
+          )}
           <h2 className="text-sm font-bold text-[var(--ink)] sm:text-base">
             {t.presets.heading}
           </h2>
@@ -331,7 +361,7 @@ export function PresetSelector({
         </div>
       </div>
 
-      <div className="space-y-4 p-4 sm:p-5">
+      <div className={embedded ? 'space-y-3.5' : 'space-y-4 p-4 sm:p-5'}>
         {showNoticeReader && (
           <NoticeExtractor
             activeKind={activeKind}
