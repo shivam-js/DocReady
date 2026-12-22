@@ -2,7 +2,7 @@
 
 **Upload once. Pass every form check.**
 
-DocReady is a privacy-first, bilingual (**English / हिन्दी**) web application that turns everyday phone photos, signatures, and thumb impressions into upload-ready files matching the exact pixel dimensions, aspect ratio, background, and KB limits required by exam, job, ID, and visa portals—directly inside the browser.
+DocReady is a privacy-first, bilingual (**English / हिन्दी**) web application that turns everyday phone photos, signatures, thumb impressions, and ID cards/documents into upload-ready files matching the exact pixel dimensions, aspect ratio, background, and KB limits required by exam, job, ID, and visa portals—directly inside the browser.
 
 **Live App:** [docreadyin.vercel.app](https://docreadyin.vercel.app/)  
 **Repository:** [github.com/shivam-js/DocReady](https://github.com/shivam-js/DocReady)
@@ -22,10 +22,11 @@ Most free online resizers either upload sensitive ID photos/signatures to unknow
 
 ## Key Features
 
-### 1. On-Device Auto-Detection (Photo / Signature / Thumb)
+### 1. On-Device Auto-Detection (Photo / Signature / Thumb / Document)
 - Uses **MediaPipe `BlazeFace`** (`blaze_face_short_range.tflite`, 230 KB, running locally via WebAssembly) to detect human faces and facial keypoints (eyes, nose, ears, mouth).
+- Automatically distinguishes **ID cards, marksheets, and certificates** with small or off-center embedded photos from real passport portraits—keeping the full document uncropped for safe KB compression.
 - When no face is present, a custom **Canvas computer-vision classifier** analyzes adaptive luminance relative to indoor paper tone, automatically ignores solid black letterbox/pillarbox bars, measures tight ink bounding-box geometry, edge-to-ink ratios, stamp-pad ink hues, and alternating ridge oscillation density to distinguish **Signatures** from **Thumb Impressions**.
-- Includes one-tap manual override chips (`Photo | Signature | Thumb`), an optional live face-box overlay, and an expandable breakdown of exact measured signals and runtime.
+- Includes a compact 4-way segmented switcher (`Photo | Signature | Thumb | Document`) right inside the top file bar, plus a collapsible breakdown of exact measured signals and runtime.
 
 ### 2. 36 Built-In Exam, Job, State PSC, ID & Visa Presets
 Searchable by exam name, region, or aliases (e.g. `ias`, `iim`, `iit`, `po`, `clerk`, `law`, `dl`, `ntpc`, `patwari`, `daroga`), with **official portal links**, **live comparison against your actual uploaded file**, smart sorting that floats exams matching your document type to the top, and a full **Custom Size** editor:
@@ -47,30 +48,38 @@ Searchable by exam name, region, or aliases (e.g. `ias`, `iim`, `iit`, `po`, `cl
 - **Separate Name & Date Strips:** Independent **`Add name`** and **`Add date`** toggles (Name only, Date only, both, or neither) baked neatly inside the exact final pixel target.
 - **Exact Pixel & KB Compressor:** Binary-searches the highest sharp JPEG quality strictly within `[minKB, maxKB]`. If a crisp small image (such as a signature or thumbprint) falls under `minKB`, DocReady safely inserts standards-compliant JPEG `COM` (`0xFFFE`) comment padding bytes without blurring or distorting pixels.
 
-### 4. Signature & Thumb Scanner Mode
+### 4. Document / ID Card Compress-Only Mode
+- Keeps the **entire ID card, marksheet, certificate, or scanned document uncropped** with its exact original aspect ratio intact.
+- Quick one-tap target pills: **`Under 50 KB` | `100 KB` | `200 KB` | `300 KB` | `500 KB` | `1 MB`**, plus custom `Max KB` and `JPG / PNG` format selection.
+- Prioritizes **full original resolution** using binary-search JPEG quality compression first, scaling down proportionally only when needed to hit strict tiny KB limits.
+- Optional **`Boost text clarity`** contrast polish and **`Remove black borders`** toggle (off by default so dark card edges stay safe).
+
+### 5. Signature & Thumb Scanner Mode
 - **Adaptive Paper Shadow Eraser:** Estimates uneven local indoor/yellow-bulb lighting on a coarse percentile grid and normalizes paper smoothly to pure `#FFFFFF`.
 - **Tight Ink Auto-Crop:** Trims wasted paper margins (ignoring stray border specks) so signatures and thumbprints fill the target box clearly.
 - **Ink Color Selector:** `Original` | `Black ink` | `Blue ink` (with ridge-preserving contrast for thumb impressions).
 
-### 5. Pass / Fail Rejection Scorecard
+### 6. Pass / Fail Rejection Scorecard
 Runs live checks against the actual fixed output (updating dynamically as you toggle fixes):
 - **Photos:** Exact pixel dimensions, KB limit range, single-face count, Laplacian variance sharpness/blur check, eye-keypoint head tilt angle (`°`), face exposure & flash/glasses glare hotspot check, plain background uniformity check, and centering check.
 - **Signatures & Thumbprints:** Exact pixel dimensions, KB limit range, `%` clean white paper border, ink contrast/visibility, ink coverage, and horizontal orientation check for signatures.
+- **Documents & ID Cards:** Aspect ratio preservation, target KB limit compliance, and text readability check.
 
-### 6. Official Notice PDF / Text Rule Extractor (Gemini API)
+### 7. Official Notice PDF / Text Rule Extractor (Gemini API)
 - Upload any new vacancy notification PDF or paste raw instructions to extract structured `photo`, `signature`, and `thumb` rules using **`@google/genai`** (`gemini-3.5-flash-lite` Interactions API with `store: false` and strict JSON schema).
 - Displays the **exact verbatim sentence quoted from the notice** alongside any page/section hint so applicants can verify every number before clicking **Apply these rules to Step 3**.
 - Deployed cleanly via Vercel Serverless Function (`/api/extract-notice`) so `GEMINI_API_KEY` stays completely server-side. Gracefully falls back to an optional in-browser key box during local frontend-only development.
 
-### 7. Form Pack ZIP, Printable A4 Sheet & Best-of-5 Selfie Picker
+### 8. Form Pack ZIP, Printable A4 Sheet & Best-of-5 Selfie Picker
 - **Best-of-5 Selfie Picker:** Compare 2–5 selfies locally and rank them by face count, sharpness, head tilt, and lighting/glare before editing the winner.
-- **Full Form Pack ZIP:** Collect fixed Photo, Signature, and Thumb files into one neatly named downloadable `.zip` (`jszip`) with an included `README.txt` summary.
-- **300 DPI A4 Printable Sheet:** Generates a print-ready `2480×3508 px` JPG containing 8 tiled passport photos with dashed scissor cut guides and 100%-scale print instructions.
+- **Full Form Pack ZIP:** Collect fixed Photo, Signature, Thumb, and Document files into one neatly named downloadable `.zip` (`jszip`) with an included `README.txt` summary. The button state stays strictly synced with the actual pack contents.
+- **300 DPI A4 Printable Sheet (Live Preview):** Generates a print-ready `2480×3508 px` JPG with **6, 8, or 12** tiled passport photos, dashed scissor cut guides, and a live preview right inside the Studio workspace and Form Pack tray.
 
-### 8. Thoughtful UX & Accessibility
-- **Full English ↔ हिन्दी Switcher** inside the navbar (including live detection reasons, preset names, rule notes, scorecard tips, and buttons), styled with `Noto Sans Devanagari`.
-- **Light & Dark Mode** using a custom *Passport & Stamp* palette (`Plus Jakarta Sans`, `Instrument Serif`, and tabular `JetBrains Mono` for exact specs).
-- **Mobile-first interaction:** Smooth vertical touch scrolling (`touch-pan-y`) across the interactive Before → After comparison slider, compact responsive navbar, and `Ctrl+V` clipboard image paste on desktop.
+### 9. Focused 2-Column Studio UI & Accessibility
+- **Calm Landing + 2-Column Workspace:** Landing page presents a spacious Hero with interactive Before → After comparison slider and 4-column Supported strip. Once a file is loaded, DocReady transitions into a sleek **2-column Studio workspace**: sticky live output canvas (`Fixed / Original` toggle, 3-stat strip, Download, Form Pack, A4 preview) beside a clean **3-tab inspector** (`Rules` | `Adjust` | `Check` with live pass-count badge).
+- **Full English ↔ हिन्दी Switcher** inside the navbar (compact `EN | हिं` on phones, styled with `Noto Sans Devanagari`) covering every label, detection message, preset note, switch description, and scorecard tip.
+- **Editorial Studio Light & Dark Palette:** Warm porcelain (`#F8F7F4`) light mode and deep obsidian (`#0A0D12`) dark mode, royal indigo accent (`#1D4ED8` / `#3B82F6`), emerald seal pass state (`#059669` / `#34D399`), clean iOS-style switch rows, and tabular `JetBrains Mono` for exact specs.
+- **Mobile-first interaction:** Smooth vertical touch scrolling (`touch-pan-y`) across the interactive Before → After comparison slider, compact responsive navbar, centered footer branding, and `Ctrl+V` clipboard image paste on desktop.
 
 ---
 
@@ -125,7 +134,6 @@ DocReady/
 │   │   ├── BeforeAfterPreview.tsx
 │   │   ├── BestSelfiePicker.tsx
 │   │   ├── DropZone.tsx
-│   │   ├── FixerPanel.tsx
 │   │   ├── Footer.tsx
 │   │   ├── FormPackTray.tsx
 │   │   ├── HowItWorks.tsx
@@ -136,6 +144,7 @@ DocReady/
 │   │   ├── NoticeExtractor.tsx
 │   │   ├── PresetSelector.tsx
 │   │   ├── QualityScorecard.tsx
+│   │   ├── StudioWorkspace.tsx   # 2-column Studio workspace (Rules / Adjust / Check)
 │   │   ├── SupportedStrip.tsx
 │   │   └── ThemeToggle.tsx
 │   ├── data/
@@ -156,7 +165,7 @@ DocReady/
 │   ├── types/
 │   │   └── document.ts
 │   ├── App.tsx
-│   ├── index.css                 # Passport & Stamp design tokens (Light/Dark)
+│   ├── index.css                 # Editorial Studio design tokens (Light/Dark)
 │   └── main.tsx
 ├── .env.example
 └── package.json
@@ -215,9 +224,9 @@ The serverless route (`api/extract-notice.ts`) enforces strict `GET`/`POST` hand
 ## Planned Next Improvements
 
 - Per-IP rate limiting for `/api/extract-notice`
+- Installable PWA manifest and offline caching
 - Ask-the-Notice Q&A (grounded RAG with page citations inside uploaded PDFs)
 - Standalone MCP server exposing DocReady's 36 exam presets and validation helpers
-- Configurable A4 copy counts (6 / 8 / 12 photos per sheet)
 
 ---
 
