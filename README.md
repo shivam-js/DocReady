@@ -223,4 +223,6 @@ The serverless route (`api/extract-notice.ts`) enforces strict `GET`/`POST` hand
 
 ## License
 
-Built by [shivam-js](https://github.com/shivam-js). Add a license file (e.g., MIT) when ready for open-source distribution.
+This project is licensed under the [MIT License](LICENSE).
+
+Built by [shivam-js](https://github.com/shivam-js).
