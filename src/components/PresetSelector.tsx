@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import {
+  DOCUMENT_QUICK_TARGETS_KB,
   FORM_PRESETS,
   type DocRuleSpec,
   type FormPreset,
@@ -57,7 +58,8 @@ export function PresetSelector({
   const [filter, setFilter] = useState<FilterKey>('all');
   const [showNoticeReader, setShowNoticeReader] = useState(false);
 
-  const isCustom = selectedPresetId === 'custom';
+  const isDocument = activeKind === 'document';
+  const isCustom = isDocument || selectedPresetId === 'custom';
 
   const filteredPresets = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -120,6 +122,157 @@ export function PresetSelector({
   const formatOk = activeRule ? actualFormat === activeRule.format : false;
 
   const kindLabel = t.presets.kindWords[activeKind];
+
+  // Clean dedicated Step 2 card for Document / ID Card Compress-Only mode!
+  if (isDocument) {
+    const targetMaxKB = customRule.maxKB;
+    const isUnderLimit = actualKB <= targetMaxKB;
+    const actualFmt =
+      loadedFile.mimeType === 'image/png'
+        ? 'PNG'
+        : loadedFile.mimeType === 'image/webp'
+          ? 'WEBP'
+          : 'JPG';
+
+    return (
+      <section
+        aria-label={t.presets.documentModeHeading}
+        className="card-studio mt-5 overflow-hidden rounded-2xl animate-rise"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 sm:px-5">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--accent)]">
+              {t.presets.documentStepLabel}
+            </p>
+            <h2 className="text-sm font-bold text-[var(--ink)] sm:text-base">
+              {t.presets.documentModeHeading}
+            </h2>
+          </div>
+          <span className="font-mono-spec rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
+            {loadedFile.width}×{loadedFile.height} px · {formatKBShort(Math.round(actualKB))}
+          </span>
+        </div>
+
+        <div className="space-y-4 p-4 sm:p-5">
+          <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+            {t.presets.documentModeDesc}
+          </p>
+
+          {/* One-tap file size limit pills */}
+          <div className="flex flex-wrap gap-2">
+            {DOCUMENT_QUICK_TARGETS_KB.map((kb) => {
+              const active = targetMaxKB === kb;
+              const label =
+                kb >= 1000
+                  ? t.presets.underMBLabel(kb / 1000)
+                  : t.presets.underKBLabel(kb);
+              return (
+                <button
+                  key={kb}
+                  type="button"
+                  onClick={() =>
+                    onUpdateCustomRule({
+                      ...customRule,
+                      minKB: 1,
+                      maxKB: kb,
+                      widthPx: 0,
+                      heightPx: 0,
+                    })
+                  }
+                  className={[
+                    'font-mono-spec h-9 rounded-xl border px-3 text-xs font-semibold transition-all cursor-pointer',
+                    active
+                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] shadow-xs'
+                      : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]',
+                  ].join(' ')}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Custom Max KB + Format */}
+          <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg)]/70 p-3 sm:max-w-md">
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
+              {t.presets.maxKB}
+              <input
+                type="number"
+                min={10}
+                max={20480}
+                value={customRule.maxKB}
+                onChange={(e) =>
+                  onUpdateCustomRule({
+                    ...customRule,
+                    minKB: 1,
+                    maxKB: Math.max(10, Number(e.target.value) || 10),
+                    widthPx: 0,
+                    heightPx: 0,
+                  })
+                }
+                className="font-mono-spec h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1 text-[11px] font-medium text-[var(--ink-secondary)]">
+              {t.presets.format}
+              <select
+                value={customRule.format}
+                onChange={(e) =>
+                  onUpdateCustomRule({
+                    ...customRule,
+                    format: e.target.value as 'JPG' | 'PNG',
+                    widthPx: 0,
+                    heightPx: 0,
+                  })
+                }
+                className="font-mono-spec h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+              >
+                <option value="JPG">JPG</option>
+                <option value="PNG">PNG</option>
+              </select>
+            </label>
+          </div>
+
+          {/* Live comparison */}
+          <div className="grid gap-2 sm:grid-cols-3">
+            <CompareCell
+              label={t.presets.compare.fileSize}
+              yoursLabel={t.presets.compare.yours}
+              target={`≤ ${targetMaxKB >= 1000 ? `${(targetMaxKB / 1000).toFixed(targetMaxKB % 1000 === 0 ? 0 : 1)} MB` : `${targetMaxKB} KB`}`}
+              actual={`${actualKB.toFixed(actualKB >= 100 ? 0 : 1)} KB`}
+              ok={isUnderLimit}
+              note={
+                isUnderLimit
+                  ? t.presets.compare.insideLimit
+                  : t.presets.compare.tooLarge(`${targetMaxKB} KB`)
+              }
+            />
+            <CompareCell
+              label={t.presets.compare.dimensions}
+              yoursLabel={t.presets.compare.yours}
+              target={t.presets.keepRatioValue}
+              actual={`${loadedFile.width}×${loadedFile.height} px`}
+              ok={true}
+              note={t.presets.noCropNote}
+            />
+            <CompareCell
+              label={t.presets.compare.formatLabel}
+              yoursLabel={t.presets.compare.yours}
+              target={customRule.format}
+              actual={actualFmt}
+              ok={actualFmt === customRule.format}
+              note={
+                actualFmt === customRule.format
+                  ? t.presets.compare.matches
+                  : t.presets.compare.convertTo(customRule.format)
+              }
+            />
+          </div>
+        </div>
+      </section>
+    );
+  }
   const localizedActiveName = activePreset
     ? t.presets.presetNames[activePreset.id]?.name ?? activePreset.name
     : t.presets.customTargetHeading;

@@ -1,4 +1,4 @@
-export type DocKind = 'photo' | 'signature' | 'thumb';
+export type DocKind = 'photo' | 'signature' | 'thumb' | 'document';
 
 export type ConfidenceLevel = 'high' | 'medium' | 'low';
 
@@ -20,6 +20,7 @@ export interface FaceDetectionInfo {
   boxes: NormalizedBox[];
   keypoints: NormalizedPoint[];
   detectorError?: string;
+  looksLikeEmbeddedIdPhoto?: boolean;
 }
 
 export interface ImageSignals {

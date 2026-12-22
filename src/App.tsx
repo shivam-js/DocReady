@@ -55,7 +55,7 @@ export function App() {
       ? null
       : FORM_PRESETS.find((p) => p.id === selectedPresetId) ?? FORM_PRESETS[0];
   const activeRule: DocRuleSpec | null =
-    selectedPresetId === 'custom'
+    activeKind === 'document' || selectedPresetId === 'custom'
       ? customRules[activeKind]
       : activePreset?.rules[activeKind] ?? null;
 
@@ -103,6 +103,7 @@ export function App() {
     setIsDetecting(false);
 
     setSelectedPresetId((prevId) => {
+      if (result.detectedKind === 'document') return 'custom';
       if (prevId === 'custom') return prevId;
       const current = FORM_PRESETS.find((p) => p.id === prevId);
       if (current?.rules[result.detectedKind]) return prevId;
@@ -114,6 +115,12 @@ export function App() {
   const handleSelectKind = (kind: DocKind) => {
     setSelectedKind(kind);
     setIsManualOverride(detection ? kind !== detection.detectedKind : true);
+    if (kind === 'document') {
+      setSelectedPresetId('custom');
+    } else if (selectedPresetId === 'custom') {
+      const match = FORM_PRESETS.find((p) => p.rules[kind]);
+      if (match) setSelectedPresetId(match.id);
+    }
   };
 
   const handleUpdateCustomRule = (next: DocRuleSpec) => {

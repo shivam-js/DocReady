@@ -17,6 +17,9 @@ export interface FixOptions {
   erasePaperShadows: boolean;
   tightInkCrop: boolean;
   inkColor: InkColorMode;
+  // Document / Compress-Only options
+  keepOriginalPixels: boolean;
+  boostTextClarity: boolean;
 }
 
 export interface FixedOutput {
@@ -752,6 +755,151 @@ async function padJpegToMinBytes(blob: Blob, minBytes: number): Promise<Blob> {
   return new Blob(chunks as BlobPart[], { type: 'image/jpeg' });
 }
 
+function applyDocumentClarityBoost(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const d = imageData.data;
+  const contrast = 1.12;
+  for (let i = 0; i < d.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      let v = (d[i + c] - 128) * contrast + 132;
+      d[i + c] = v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
+async function compressDocumentPreserveRatio(
+  img: HTMLImageElement,
+  source: Rect,
+  rule: DocRuleSpec,
+  options: FixOptions,
+  appliedFixes: string[],
+  start: number,
+  trimmedBars: boolean
+): Promise<FixedOutput> {
+  const mime = rule.format === 'PNG' ? 'image/png' : 'image/jpeg';
+  const maxBytes = Math.round(Math.max(10, rule.maxKB) * 1024);
+
+  const renderAtScale = (scale: number): HTMLCanvasElement => {
+    const w = Math.max(120, Math.round(source.w * scale));
+    const h = Math.max(120, Math.round(source.h * scale));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (ctx) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, source.x, source.y, source.w, source.h, 0, 0, w, h);
+      if (options.boostTextClarity) {
+        applyDocumentClarityBoost(ctx, w, h);
+      }
+    }
+    return c;
+  };
+
+  const tryQualitySearch = async (
+    canvas: HTMLCanvasElement,
+    minQ: number,
+    maxQ: number
+  ): Promise<{ blob: Blob; quality: number }> => {
+    const hiBlob = await canvasToBlob(canvas, 'image/jpeg', maxQ);
+    if (hiBlob.size <= maxBytes) {
+      return { blob: hiBlob, quality: maxQ };
+    }
+
+    const loBlob = await canvasToBlob(canvas, 'image/jpeg', minQ);
+    if (loBlob.size > maxBytes) {
+      return { blob: loBlob, quality: minQ };
+    }
+
+    let lo = minQ;
+    let hi = maxQ;
+    let bestBlob = loBlob;
+    let bestQ = minQ;
+
+    for (let step = 0; step < 8; step++) {
+      const mid = (lo + hi) / 2;
+      const testBlob = await canvasToBlob(canvas, 'image/jpeg', mid);
+      if (testBlob.size <= maxBytes) {
+        bestBlob = testBlob;
+        bestQ = mid;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+
+    return { blob: bestBlob, quality: bestQ };
+  };
+
+  if (options.boostTextClarity) {
+    appliedFixes.push('clarityBoost');
+  }
+
+  // Try full native resolution first so ID card / marksheet text stays razor sharp.
+  const scales = options.keepOriginalPixels
+    ? [1, 0.85, 0.72, 0.6, 0.5, 0.4, 0.32, 0.25]
+    : [Math.min(1, 1600 / Math.max(source.w, source.h)), 0.82, 0.68, 0.55, 0.44, 0.34, 0.26];
+
+  let finalCanvas = renderAtScale(scales[0]);
+  let finalBlob: Blob;
+  let finalQuality = 0.92;
+  let finalScale = scales[0];
+
+  if (mime === 'image/png') {
+    finalBlob = await canvasToBlob(finalCanvas, 'image/png', 1);
+    finalQuality = 1;
+    if (finalBlob.size > maxBytes) {
+      for (const s of scales.slice(1)) {
+        finalCanvas = renderAtScale(s);
+        finalBlob = await canvasToBlob(finalCanvas, 'image/png', 1);
+        finalScale = s;
+        if (finalBlob.size <= maxBytes) break;
+      }
+    }
+  } else {
+    // Pass 1: preserve sharpness (prefer quality >= 0.45 at original pixels if possible).
+    let result = await tryQualitySearch(finalCanvas, 0.42, 0.94);
+    finalBlob = result.blob;
+    finalQuality = result.quality;
+
+    // Pass 2: gently scale down proportionally ONLY when JPEG quality alone cannot hit target KB.
+    if (finalBlob.size > maxBytes) {
+      for (const s of scales.slice(1)) {
+        const candidateCanvas = renderAtScale(s);
+        const minQ = s <= 0.35 ? 0.22 : 0.38;
+        result = await tryQualitySearch(candidateCanvas, minQ, 0.9);
+        finalCanvas = candidateCanvas;
+        finalBlob = result.blob;
+        finalQuality = result.quality;
+        finalScale = s;
+        if (finalBlob.size <= maxBytes) break;
+      }
+    }
+  }
+
+  appliedFixes.push(finalScale >= 0.99 ? 'originalPixels' : 'ratioResized');
+  const url = URL.createObjectURL(finalBlob);
+
+  return {
+    blob: finalBlob,
+    url,
+    sizeBytes: finalBlob.size,
+    width: finalCanvas.width,
+    height: finalCanvas.height,
+    format: rule.format,
+    qualityUsed: finalQuality,
+    usedMinSizePadding: false,
+    trimmedBars,
+    withinKbLimit: finalBlob.size <= maxBytes,
+    appliedFixes,
+    processingMs: Math.round(performance.now() - start),
+  };
+}
+
 export async function fixDocumentImage(
   img: HTMLImageElement,
   kind: DocKind,
@@ -762,8 +910,6 @@ export async function fixDocumentImage(
   const start = performance.now();
   const natW = img.naturalWidth || img.width;
   const natH = img.naturalHeight || img.height;
-  const targetW = rule.widthPx;
-  const targetH = rule.heightPx;
   const appliedFixes: string[] = [];
 
   const trimResult = options.trimBlackBars
@@ -773,6 +919,22 @@ export async function fixDocumentImage(
   if (trimResult.trimmed) {
     appliedFixes.push('blackBars');
   }
+
+  // Document / Compress-Only mode: NEVER crop or distort aspect ratio!
+  if (kind === 'document') {
+    return compressDocumentPreserveRatio(
+      img,
+      trimResult.rect,
+      rule,
+      options,
+      appliedFixes,
+      start,
+      trimResult.trimmed
+    );
+  }
+
+  const targetW = rule.widthPx;
+  const targetH = rule.heightPx;
 
   const showName = kind === 'photo' && options.addName && Boolean(options.candidateName.trim());
   const showDate = kind === 'photo' && options.addDate && Boolean(options.photoDate.trim());

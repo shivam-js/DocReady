@@ -74,8 +74,18 @@ export function FixerPanel({
     erasePaperShadows: true,
     tightInkCrop: true,
     inkColor: 'original',
+    // Document / Compress-Only options
+    keepOriginalPixels: true,
+    boostTextClarity: false,
   });
   const [output, setOutput] = useState<FixedOutput | null>(null);
+
+  // Default black-bar trimming OFF for full documents so dark ID card borders stay safe.
+  useEffect(() => {
+    if (activeKind === 'document') {
+      setOptions((prev) => ({ ...prev, trimBlackBars: false }));
+    }
+  }, [activeKind]);
   const [report, setReport] = useState<QualityReport | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -239,6 +249,8 @@ export function FixerPanel({
       | 'addDate'
       | 'erasePaperShadows'
       | 'tightInkCrop'
+      | 'keepOriginalPixels'
+      | 'boostTextClarity'
     >
   ) => {
     setOptions((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -249,6 +261,7 @@ export function FixerPanel({
   };
 
   const isPhoto = activeKind === 'photo';
+  const isDocument = activeKind === 'document';
 
   return (
     <section
@@ -262,7 +275,11 @@ export function FixerPanel({
             {t.fixer.stepLabel}
           </p>
           <h2 className="text-sm font-bold text-[var(--ink)] sm:text-base">
-            {isPhoto ? t.fixer.heading : t.fixer.scannerHeading}
+            {isPhoto
+              ? t.fixer.heading
+              : isDocument
+                ? t.fixer.documentHeading
+                : t.fixer.scannerHeading}
           </h2>
         </div>
 
@@ -294,11 +311,13 @@ export function FixerPanel({
         {/* Clean toggle controls */}
         <div className="space-y-2.5">
           <div className="flex flex-wrap gap-2">
-            <ToggleChip
-              checked={options.trimBlackBars}
-              label={t.fixer.toggles.trimBlackBars}
-              onClick={() => toggle('trimBlackBars')}
-            />
+            {!isDocument && (
+              <ToggleChip
+                checked={options.trimBlackBars}
+                label={t.fixer.toggles.trimBlackBars}
+                onClick={() => toggle('trimBlackBars')}
+              />
+            )}
             {isPhoto ? (
               <>
                 <ToggleChip
@@ -327,6 +346,24 @@ export function FixerPanel({
                   onClick={() => toggle('addDate')}
                 />
               </>
+            ) : isDocument ? (
+              <>
+                <ToggleChip
+                  checked={options.keepOriginalPixels}
+                  label={t.fixer.toggles.keepOriginalPixels}
+                  onClick={() => toggle('keepOriginalPixels')}
+                />
+                <ToggleChip
+                  checked={options.boostTextClarity}
+                  label={t.fixer.toggles.boostTextClarity}
+                  onClick={() => toggle('boostTextClarity')}
+                />
+                <ToggleChip
+                  checked={options.trimBlackBars}
+                  label={t.fixer.toggles.trimBlackBars}
+                  onClick={() => toggle('trimBlackBars')}
+                />
+              </>
             ) : (
               <>
                 <ToggleChip
@@ -344,7 +381,7 @@ export function FixerPanel({
           </div>
 
           {/* Ink color selector for Signature & Thumbprint scanner mode */}
-          {!isPhoto && (
+          {!isPhoto && !isDocument && (
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <span className="text-[11px] font-medium text-[var(--ink-muted)]">
                 {t.fixer.inkColorLabel}

@@ -1218,6 +1218,8 @@ export const FORM_PRESETS: FormPreset[] = [
   },
 ];
 
+export const DOCUMENT_QUICK_TARGETS_KB = [50, 100, 200, 300, 500, 1000] as const;
+
 export const DEFAULT_CUSTOM_RULES: Record<DocKind, DocRuleSpec> = {
   photo: {
     widthPx: 350,
@@ -1249,5 +1251,15 @@ export const DEFAULT_CUSTOM_RULES: Record<DocKind, DocRuleSpec> = {
     format: 'JPG',
     background: 'Plain white paper',
     note: 'Enter the exact thumb impression pixel and KB limits from your form.',
+  },
+  document: {
+    widthPx: 0, // 0 = preserve original image dimensions & aspect ratio
+    heightPx: 0,
+    physicalLabel: 'Original ratio',
+    minKB: 1,
+    maxKB: 500,
+    format: 'JPG',
+    background: 'Original',
+    note: 'Compresses your ID card, marksheet, or document below the target KB without cropping.',
   },
 };

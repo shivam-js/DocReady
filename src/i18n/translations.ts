@@ -69,11 +69,20 @@ export interface Translations {
       sigHigh: string;
       sigCheck: string;
       fallback: string;
+      embeddedIdPhoto: string;
+      documentFallback: string;
     };
   };
   presets: {
     stepLabel: string;
     heading: string;
+    documentStepLabel: string;
+    documentModeHeading: string;
+    documentModeDesc: string;
+    underKBLabel: (kb: number) => string;
+    underMBLabel: (mb: number) => string;
+    keepRatioValue: string;
+    noCropNote: string;
     customBtn: string;
     searchPlaceholder: string;
     emptySearch: string;
@@ -115,6 +124,7 @@ export interface Translations {
     stepLabel: string;
     heading: string;
     scannerHeading: string;
+    documentHeading: string;
     readyBadge: string;
     checkLimitBadge: string;
     toggles: {
@@ -126,6 +136,8 @@ export interface Translations {
       addDate: string;
       erasePaperShadows: string;
       tightInkCrop: string;
+      keepOriginalPixels: string;
+      boostTextClarity: string;
     };
     inkColorLabel: string;
     inkColors: {
@@ -157,6 +169,9 @@ export interface Translations {
       tightCrop: string;
       inkBlack: string;
       inkBlue: string;
+      clarityBoost: string;
+      originalPixels: string;
+      ratioResized: string;
     };
     minSizeNote: string;
     downloadBtn: (size: string, fmt: string) => string;
@@ -181,6 +196,8 @@ export interface Translations {
       inkContrast: string;
       inkFraming: string;
       orientation: string;
+      ratioPreserved: string;
+      readability: string;
     };
     values: Record<string, string>;
     tips: Record<string, string>;
@@ -343,6 +360,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           shortLabel: 'Thumb',
           nextHint: 'Ready for clear ridge contrast, white background & exact KB sizing.',
         },
+        document: {
+          label: 'Document / ID Card',
+          shortLabel: 'Document',
+          nextHint: 'Compress below any KB/MB limit without cropping or changing aspect ratio.',
+        },
       },
       reasons: {
         multiFace: (count) =>
@@ -354,11 +376,23 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         sigCheck: 'Looks like a handwritten signature — double-check with the buttons below.',
         fallback:
           'Could not spot a clear face or ink on paper. Pick the type below to continue.',
+        embeddedIdPhoto:
+          'Looks like an ID card or full document with a small photo inside. Kept uncropped for safe compression.',
+        documentFallback:
+          'No portrait face spotted — kept intact as a document for safe KB compression. Switch type if needed.',
       },
     },
     presets: {
       stepLabel: 'Step 2 · Form rules',
       heading: 'Pick your exam, job, or visa',
+      documentStepLabel: 'Step 2 · Compress only',
+      documentModeHeading: 'Choose your target file size',
+      documentModeDesc:
+        'Keeps your entire ID card, marksheet, or document uncropped with exact aspect ratio — only reduces file size.',
+      underKBLabel: (kb) => `Under ${kb} KB`,
+      underMBLabel: (mb) => `Under ${mb} MB`,
+      keepRatioValue: 'Original ratio',
+      noCropNote: 'No cropping',
       customBtn: 'Custom size',
       searchPlaceholder: 'Search SSC, UPSC, GATE, CAT, NEET, BPSC, US Visa…',
       emptySearch: 'No matching preset. Click Custom size above to enter your exact limits.',
@@ -417,6 +451,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         photo: 'photo',
         signature: 'signature',
         thumb: 'thumb impression',
+        document: 'document',
       },
       presetNames: {
         ssc: { name: 'SSC (CGL / CHSL / MTS / GD / CPO)', shortName: 'SSC Exams' },
@@ -462,6 +497,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       stepLabel: 'Step 3 · Fix & download',
       heading: 'Auto-fix to exact limits',
       scannerHeading: 'Clean scan & exact KB sizing',
+      documentHeading: 'Compress without cropping',
       readyBadge: 'Passes size & pixel limits',
       checkLimitBadge: 'Check size limit',
       toggles: {
@@ -473,6 +509,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         addDate: 'Add date',
         erasePaperShadows: 'Erase paper shadows',
         tightInkCrop: 'Tight crop around ink',
+        keepOriginalPixels: 'Keep original pixels',
+        boostTextClarity: 'Boost text clarity',
       },
       inkColorLabel: 'Ink color:',
       inkColors: {
@@ -504,6 +542,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         tightCrop: 'Ink tightly cropped',
         inkBlack: 'Crisp black ink',
         inkBlue: 'Crisp blue ink',
+        clarityBoost: 'Text clarity boosted',
+        originalPixels: 'Original pixels kept',
+        ratioResized: 'Scaled proportionally',
       },
       minSizeNote: 'Padded safely to meet min KB',
       downloadBtn: (size, fmt) => `Download ready ${fmt} (${size})`,
@@ -528,10 +569,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         inkContrast: 'Ink visibility',
         inkFraming: 'Ink coverage',
         orientation: 'Signature orientation',
+        ratioPreserved: 'Aspect ratio kept',
+        readability: 'Text readability',
       },
       values: {
         '1 face': '1 face',
         '0 found': '0 found',
+        Readable: 'Readable',
+        Fair: 'Fair',
         Sharp: 'Sharp',
         Soft: 'Soft',
         Blurry: 'Blurry',
@@ -570,6 +615,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         inkTip: 'Try selecting "Black ink" or "Blue ink" above for sharper strokes.',
         inkFrameTip: 'Turn on "Tight crop around ink" so your signature/thumb fills the frame.',
         orientTip: 'Most portals prefer a wide horizontal signature crop.',
+        ratioTip: 'Original document ratio changed slightly — check edges.',
+        readTip: 'Very small target KB slightly softens text — try a higher KB limit or turn on "Boost text clarity".',
       },
     },
     notice: {
@@ -764,6 +811,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
           shortLabel: 'अंगूठा',
           nextHint: 'साफ लकीरों, सफ़ेद बैकग्राउंड और सही KB साइज़ के लिए तैयार।',
         },
+        document: {
+          label: 'डॉक्यूमेंट / आईडी कार्ड',
+          shortLabel: 'डॉक्यूमेंट',
+          nextHint: 'बिना क्रॉप किए या आकार बिगाड़े फ़ाइल को तय KB/MB से कम करें।',
+        },
       },
       reasons: {
         multiFace: (count) =>
@@ -774,11 +826,23 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         sigHigh: 'सादे कागज़ पर पतले, आड़े स्याही के अक्षर पहचाने गए।',
         sigCheck: 'यह हस्ताक्षर लग रहा है — कृपया नीचे बटन से पक्का करें।',
         fallback: 'साफ़ चेहरा या कागज़ पर स्याही नहीं मिली। आगे बढ़ने के लिए प्रकार चुनें।',
+        embeddedIdPhoto:
+          'यह आईडी कार्ड या डॉक्यूमेंट लग रहा है (अंदर छोटी फ़ोटो है)। सुरक्षित कम्प्रेशन के लिए पूरा कार्ड रखा गया है।',
+        documentFallback:
+          'कोई पोर्ट्रेट चेहरा नहीं मिला — सुरक्षित KB कम करने के लिए पूरी फ़ाइल रखी गई है। ज़रूरत हो तो प्रकार बदलें।',
       },
     },
     presets: {
       stepLabel: 'चरण 2 · फॉर्म नियम',
       heading: 'अपनी परीक्षा, नौकरी या वीज़ा चुनें',
+      documentStepLabel: 'चरण 2 · केवल साइज़ कम करें',
+      documentModeHeading: 'अपनी लक्ष्य फ़ाइल साइज़ चुनें',
+      documentModeDesc:
+        'आपका पूरा आईडी कार्ड, मार्कशीट या डॉक्यूमेंट बिना क्रॉप किए वैसा ही रहता है — सिर्फ़ फ़ाइल साइज़ कम होती है।',
+      underKBLabel: (kb) => `${kb} KB से कम`,
+      underMBLabel: (mb) => `${mb} MB से कम`,
+      keepRatioValue: 'असली अनुपात',
+      noCropNote: 'बिना क्रॉप किए',
       customBtn: 'कस्टम साइज़',
       searchPlaceholder: 'SSC, UPSC, GATE, CAT, NEET, BPSC, US Visa खोजें…',
       emptySearch: 'कोई मिलान नहीं मिला। अपनी सीमा भरने के लिए ऊपर कस्टम साइज़ चुनें।',
@@ -837,6 +901,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         photo: 'फ़ोटो',
         signature: 'हस्ताक्षर',
         thumb: 'अंगूठे के निशान',
+        document: 'डॉक्यूमेंट',
       },
       presetNames: {
         ssc: { name: 'SSC (CGL / CHSL / MTS / GD / CPO)', shortName: 'SSC परीक्षा' },
@@ -1028,6 +1093,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       stepLabel: 'चरण 3 · ठीक करें व डाउनलोड करें',
       heading: 'सही साइज़ और KB में बदलें',
       scannerHeading: 'साफ़ स्कैन व सही KB साइज़',
+      documentHeading: 'बिना क्रॉप किए साइज़ कम करें',
       readyBadge: 'साइज़ व पिक्सल सीमा में',
       checkLimitBadge: 'साइज़ सीमा जाँचें',
       toggles: {
@@ -1039,6 +1105,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         addDate: 'तारीख़ जोड़ें',
         erasePaperShadows: 'कागज़ की छाया हटाएँ',
         tightInkCrop: 'स्याही के पास से क्रॉप',
+        keepOriginalPixels: 'असली पिक्सल रखें',
+        boostTextClarity: 'टेक्स्ट साफ़ करें',
       },
       inkColorLabel: 'स्याही रंग:',
       inkColors: {
@@ -1070,6 +1138,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         tightCrop: 'किनारों से क्रॉप किया',
         inkBlack: 'गहरी काली स्याही',
         inkBlue: 'साफ़ नीली स्याही',
+        clarityBoost: 'टेक्स्ट साफ़ किया गया',
+        originalPixels: 'असली पिक्सल सुरक्षित',
+        ratioResized: 'समान अनुपात में छोटा किया',
       },
       minSizeNote: 'न्यूनतम KB पूरी करने के लिए सुरक्षित पैडिंग',
       downloadBtn: (size, fmt) => `तैयार ${fmt} डाउनलोड करें (${size})`,
@@ -1094,10 +1165,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         inkContrast: 'स्याही की स्पष्टता',
         inkFraming: 'स्याही का भराव',
         orientation: 'हस्ताक्षर का आकार',
+        ratioPreserved: 'असली अनुपात सुरक्षित',
+        readability: 'टेक्स्ट स्पष्टता',
       },
       values: {
         '1 face': '1 चेहरा',
         '0 found': '0 मिले',
+        Readable: 'पढ़ने योग्य',
+        Fair: 'ठीक-ठाक',
         Sharp: 'साफ़',
         Soft: 'हल्का नरम',
         Blurry: 'धुंधली',
@@ -1136,6 +1211,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         inkTip: 'तेज़ व साफ़ लिखावट के लिए ऊपर "काली स्याही" या "नीली स्याही" चुनें।',
         inkFrameTip: 'सही भराव के लिए "स्याही के पास से क्रॉप" चालू करें।',
         orientTip: 'ज़्यादातर फॉर्म आड़े (चौड़े) हस्ताक्षर माँगते हैं।',
+        ratioTip: 'डॉक्यूमेंट का अनुपात थोड़ा बदला — किनारों की जाँच कर लें।',
+        readTip: 'बहुत कम KB से टेक्स्ट हल्का धुंधला हो सकता है — थोड़ी बड़ी सीमा चुनें या "टेक्स्ट साफ़ करें" चालू करें।',
       },
     },
     notice: {

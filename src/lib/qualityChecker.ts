@@ -16,7 +16,9 @@ export type CheckId =
   | 'whitePaper'
   | 'inkContrast'
   | 'inkFraming'
-  | 'orientation';
+  | 'orientation'
+  | 'ratioPreserved'
+  | 'readability';
 
 export interface QualityCheckItem {
   id: CheckId;
@@ -92,14 +94,28 @@ export async function runQualityChecks(
 ): Promise<QualityReport> {
   const items: QualityCheckItem[] = [];
 
-  // 1) Exact Pixel Check (always verified from real output dimensions)
-  const pixelsOk = output.width === rule.widthPx && output.height === rule.heightPx;
-  items.push({
-    id: 'pixels',
-    status: pixelsOk ? 'pass' : 'fail',
-    value: `${output.width}×${output.height} px`,
-    tipKey: pixelsOk ? undefined : 'pixelsFix',
-  });
+  // 1) Exact Pixel Check (or Aspect Ratio Preserved for Documents)
+  if (kind === 'document') {
+    const srcW = sourceImg.naturalWidth || sourceImg.width || 1;
+    const srcH = sourceImg.naturalHeight || sourceImg.height || 1;
+    const rSrc = srcW / srcH;
+    const rOut = output.width / Math.max(1, output.height);
+    const ratioOk = Math.abs(rSrc - rOut) / rSrc <= 0.04;
+    items.push({
+      id: 'ratioPreserved',
+      status: ratioOk ? 'pass' : 'warn',
+      value: `${output.width}×${output.height} px`,
+      tipKey: ratioOk ? undefined : 'ratioTip',
+    });
+  } else {
+    const pixelsOk = output.width === rule.widthPx && output.height === rule.heightPx;
+    items.push({
+      id: 'pixels',
+      status: pixelsOk ? 'pass' : 'fail',
+      value: `${output.width}×${output.height} px`,
+      tipKey: pixelsOk ? undefined : 'pixelsFix',
+    });
+  }
 
   // 2) Exact File Size (KB) Check
   const kb = output.sizeBytes / 1024;
@@ -373,6 +389,27 @@ export async function runQualityChecks(
         tipKey: orientOk ? undefined : 'orientTip',
       });
     }
+  }
+
+  // Document-specific readability & size reduction summary (replaces irrelevant ink checks).
+  if (kind === 'document') {
+    const docItems = items.slice(0, 2);
+    items.length = 0;
+    items.push(...docItems);
+
+    const sharpVar = measureSharpnessVariance(oGray, ow, oh, ow * 0.05, oh * 0.05, ow * 0.95, oh * 0.95);
+    const readStatus: CheckStatus =
+      output.width >= 600 && output.height >= 400 && sharpVar >= 45
+        ? 'pass'
+        : output.width >= 350 && sharpVar >= 25
+          ? 'warn'
+          : 'fail';
+    items.push({
+      id: 'readability',
+      status: readStatus,
+      value: readStatus === 'pass' ? 'Readable' : readStatus === 'warn' ? 'Fair' : 'Soft',
+      tipKey: readStatus === 'pass' ? undefined : 'readTip',
+    });
   }
 
   const passedCount = items.filter((i) => i.status === 'pass').length;

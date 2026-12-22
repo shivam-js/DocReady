@@ -354,6 +354,7 @@ function analyzeImageSignals(img: HTMLImageElement): ExtendedImageSignals {
 function classifyFromSignals(
   faceCount: number,
   faceScore: number,
+  faceBoxes: Array<{ x: number; y: number; width: number; height: number }>,
   signals: ExtendedImageSignals,
   detectorError?: string
 ): {
@@ -362,6 +363,7 @@ function classifyFromSignals(
   confidenceScore: number;
   reason: string;
   details: string[];
+  looksLikeEmbeddedIdPhoto: boolean;
 } {
   const details: string[] = [];
 
@@ -369,9 +371,38 @@ function classifyFromSignals(
     details.push('Black border padding ignored');
   }
 
-  // 1) Strongest signal: real human face found by MediaPipe BlazeFace.
+  // 1) Real human face found by MediaPipe BlazeFace.
+  //    Distinguish a real passport portrait from an ID card / marksheet / certificate
+  //    that merely contains a tiny printed off-center face photo!
   if (faceCount > 0) {
     const pct = Math.round(faceScore * 100);
+    const primaryBox = faceBoxes[0];
+
+    if (faceCount === 1 && primaryBox) {
+      const faceArea = primaryBox.width * primaryBox.height;
+      const faceCenterX = primaryBox.x + primaryBox.width / 2;
+      const offCenterX = Math.abs(faceCenterX - 0.5);
+      const isTinyFace = primaryBox.width < 0.17 || faceArea < 0.045;
+      const isOffCenterCard =
+        signals.imageAspect >= 1.2 && offCenterX > 0.16 && faceArea < 0.1;
+      const isVeryLowScoreWide =
+        signals.imageAspect >= 1.25 && faceScore < 0.68 && faceArea < 0.12;
+
+      if (isTinyFace || isOffCenterCard || isVeryLowScoreWide) {
+        details.push(`Small embedded face (${Math.round(faceArea * 100)}% area)`);
+        details.push(`Aspect ratio ${signals.imageAspect.toFixed(2)}:1`);
+        return {
+          detectedKind: 'document',
+          confidence: 'high',
+          confidenceScore: 86,
+          reason:
+            'Looks like an ID card or full document with a small photo inside. Kept uncropped for safe compression.',
+          details,
+          looksLikeEmbeddedIdPhoto: true,
+        };
+      }
+    }
+
     const confidence: ConfidenceLevel = faceScore >= 0.72 ? 'high' : 'medium';
 
     details.push(`${faceCount} face${faceCount === 1 ? '' : 's'} found (${pct}%)`);
@@ -384,6 +415,7 @@ function classifyFromSignals(
         confidenceScore: Math.max(60, pct - 15),
         reason: `${faceCount} faces spotted — most forms accept only a single person.`,
         details,
+        looksLikeEmbeddedIdPhoto: false,
       };
     }
 
@@ -393,6 +425,7 @@ function classifyFromSignals(
       confidenceScore: pct,
       reason: `Human face detected with ${pct}% confidence.`,
       details,
+      looksLikeEmbeddedIdPhoto: false,
     };
   }
 
@@ -464,6 +497,7 @@ function classifyFromSignals(
             ? 'Compact, dense ink impression detected on plain paper.'
             : 'Looks like a thumb impression — double-check with the buttons below.',
         details,
+        looksLikeEmbeddedIdPhoto: false,
       };
     }
 
@@ -476,20 +510,22 @@ function classifyFromSignals(
           ? 'Thin horizontal ink strokes detected on a plain paper background.'
           : 'Looks like a handwritten signature — double-check with the buttons below.',
       details,
+      looksLikeEmbeddedIdPhoto: false,
     };
   }
 
-  // 3) No clear face and not obviously ink-on-paper: return Photo with honest low confidence.
+  // 3) No clear face and not obviously ink-on-paper: default safely to Document / Compress Only.
   details.push('No face clearly detected');
   details.push(`Paper area ${Math.round(signals.paperFraction * 100)}%`);
   details.push(`Color richness ${Math.round(signals.meanSaturation * 100)}%`);
 
   return {
-    detectedKind: 'photo',
-    confidence: 'low',
-    confidenceScore: 42,
-    reason: 'Could not spot a clear face or ink on paper. Pick the type below to continue.',
+    detectedKind: 'document',
+    confidence: 'medium',
+    confidenceScore: 68,
+    reason: 'No portrait face spotted — kept intact as a document for safe KB compression. Switch type if needed.',
     details,
+    looksLikeEmbeddedIdPhoto: false,
   };
 }
 
@@ -502,13 +538,21 @@ export async function classifyDocumentImage(
   const verdict = classifyFromSignals(
     face.count,
     face.primaryScore,
+    face.boxes,
     signals,
     face.detectorError
   );
 
   return {
-    ...verdict,
-    face,
+    detectedKind: verdict.detectedKind,
+    confidence: verdict.confidence,
+    confidenceScore: verdict.confidenceScore,
+    reason: verdict.reason,
+    details: verdict.details,
+    face: {
+      ...face,
+      looksLikeEmbeddedIdPhoto: verdict.looksLikeEmbeddedIdPhoto,
+    },
     signals,
     processingMs: Math.round(performance.now() - start),
   };

@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
+  FileImage,
   Fingerprint,
   Loader2,
   PenLine,
@@ -35,6 +36,7 @@ const KIND_ICONS: Record<DocKind, typeof Camera> = {
   photo: Camera,
   signature: PenLine,
   thumb: Fingerprint,
+  document: FileImage,
 };
 
 function formatKB(bytes: number): string {
@@ -62,6 +64,11 @@ function shortType(mime: string): string {
 }
 
 function localizeReason(detection: DetectionResult, t: Translations): string {
+  if (detection.detectedKind === 'document') {
+    return detection.face.looksLikeEmbeddedIdPhoto
+      ? t.loaded.reasons.embeddedIdPhoto
+      : t.loaded.reasons.documentFallback;
+  }
   if (detection.face.count > 1) {
     return t.loaded.reasons.multiFace(detection.face.count);
   }
@@ -252,7 +259,7 @@ export function LoadedFileCard({
                   <span className="mr-1 text-[11px] font-medium text-[var(--ink-muted)]">
                     {t.loaded.typeLabel}
                   </span>
-                  {(['photo', 'signature', 'thumb'] as DocKind[]).map((kind) => {
+                  {(['photo', 'signature', 'thumb', 'document'] as DocKind[]).map((kind) => {
                     const meta = t.loaded.kinds[kind];
                     const ChipIcon = KIND_ICONS[kind];
                     const active = activeKind === kind;
